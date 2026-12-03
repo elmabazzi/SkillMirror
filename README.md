@@ -121,7 +121,8 @@ Run any of these from the repository root with `npm run <script> --prefix <proje
 | backend | `db:check` | Checks the migration files are consistent |
 | backend | `typecheck` | Type-checks the backend |
 | backend | `test` | Runs the automated tests (no OpenAI calls, no cost) |
-| backend | `ai:try` | Calls the **real** OpenAI API once with test-only content (needs `OPENAI_API_KEY`) |
+| backend | `ai:check` | Checks that `OPENAI_API_KEY` works: **one free request, no text generation**. Add `-- --credits` to also detect missing credits |
+| backend | `ai:try` | Optional: generates real feedback with test-only content. **Needs API credits** |
 | frontend | `dev` | Starts the website with hot reload |
 | frontend | `build` | Type-checks and builds the production site into `frontend/dist/` |
 | frontend | `preview` | Serves the production build locally |
@@ -204,8 +205,27 @@ OpenAI states that API data is not used to train its models unless you opt in. A
 # 1. Automated tests: no API key needed, no cost
 npm test --prefix backend
 
-# 2. Real API check: needs your key in backend/.env (a few cents per run)
+# 2. Check that your API key works: no billing or credits needed
 Copy-Item backend\.env.example backend\.env   # then edit OPENAI_API_KEY
+npm run ai:check --prefix backend                 # 1 free request, no text generation
+npm run ai:check --prefix backend -- --credits    # also detect missing credits (see below)
+```
+
+| `ai:check` result | Meaning |
+|---|---|
+| `OK (valid)` | OpenAI recognises the key. It also shows whether `OPENAI_MODEL` is available to it |
+| `INVALID KEY` | HTTP 401: the key is wrong, incomplete or revoked |
+| `NO CREDITS` | Only with `--credits`: the key is valid, but the account has no API credits. Feedback requests would be refused |
+| `OK (valid_with_credits)` | Only with `--credits`: the key is valid and the account accepted a request |
+| `NOT CONFIGURED` / `NO PERMISSION` / `TRY AGAIN` / `INCONCLUSIVE` | No key set / key not allowed for this project or model / temporary rate limit / network or OpenAI problem |
+
+How it works:
+- The key check lists the available models (`GET /v1/models`). That request is free, generates no text and works without credits.
+- OpenAI has no endpoint that reports credits to an API key, so `--credits` sends **one** minimal request (`max_output_tokens: 16`, `store: false`). Without credits, OpenAI rejects it before generating anything, so it's free. With credits, it costs a tiny fraction of a cent.
+- Neither mode retries, and the key is never printed.
+
+```powershell
+# 3. Optional, needs API credits: generate real feedback with test-only content
 npm run ai:try --prefix backend
 npm run ai:try --prefix backend -- --next-steps   # also the three next steps (4 more calls)
 ```

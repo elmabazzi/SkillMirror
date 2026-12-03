@@ -14,6 +14,7 @@
     "db:check": "drizzle-kit check",
     "db:migrate": "tsx src/db/migrate.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
+    "ai:check": "tsx scripts/check-openai-key.ts",
     "ai:try": "tsx scripts/try-ai-feedback.ts"
   },
   "dependencies": {

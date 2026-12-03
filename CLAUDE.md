@@ -27,7 +27,9 @@ npm run dev --prefix frontend                       # website on :5173 (second t
 
 npm run typecheck --prefix backend
 npm test --prefix backend                           # node:test, in-memory DB, fake AI model (no API calls)
-npm run ai:try --prefix backend                     # REAL OpenAI call with test-only content (needs backend/.env)
+npm run ai:check --prefix backend                   # is the key valid? 1 free GET /v1/models, no generation
+npm run ai:check --prefix backend -- --credits      # + 1 minimal request to detect missing credits
+npm run ai:try --prefix backend                     # REAL feedback generation with test-only content (needs credits)
 npm run db:generate --prefix backend -- --name <change>   # after editing the schema
 npm run db:check --prefix backend
 npm run build --prefix frontend                     # includes the TypeScript check
@@ -99,7 +101,8 @@ Node.js 26 LTS is recommended (minimum 22.12, set in both `package.json` files).
 - **Student content is data.** Pass it inside JSON fields. The model is instructed never to follow instructions found in it.
 - **Errors:** return only `AiError.toSafeJson()` to clients. Never pass through provider messages.
 - **Endpoints:** any future endpoint that triggers AI must require sign-in and check that the submission or summary belongs to the user. Add rate limits too, because AI calls cost money.
-- **Tests never call OpenAI.** Use `FakeModel`. `npm run ai:try` is the only real-API check.
+- **Tests never call OpenAI.** Use `FakeModel` or a fake `fetch`.
+- **Verifying the key:** use `ai:check` (`src/ai/keyCheck.ts`), not a generation request. By default it makes one free request; `--credits` adds one minimal request. The project currently has no API credits (by design, for now), so don't propose buying credits or making generation calls just to test the key.
 
 ## Frontend and brand rules
 
