@@ -222,7 +222,8 @@ npm run ai:try --prefix backend -- --next-steps   # also the three next steps (4
 | `EADDRINUSE` / port already in use | Another program uses port 3000 or 5173. Stop it, or set `PORT` (API) as shown above. Vite picks the next free port automatically and prints it |
 | `/health` returns `503` | The database is missing or not migrated. Run `npm run db:migrate --prefix backend` and check the API terminal for the error |
 | `ai:try` says "AI-assisted feedback is not available right now" (`not_configured`) | `OPENAI_API_KEY` is missing or wrong in `backend/.env`. Create a key at platform.openai.com and paste it there |
-| `ai:try` reports `rate_limited` | Your OpenAI account has hit a rate limit or has no credit left. Check billing and usage in the OpenAI dashboard |
+| `ai:try` reports `quota_exhausted` | Your OpenAI account has **no API credits** left (`insufficient_quota` / `credit_balance_exhausted`). Add credits at platform.openai.com → Settings → Billing. These requests are not retried. Students only see "not available right now" |
+| `ai:try` reports `rate_limited` | A **temporary** requests-per-minute or tokens-per-minute limit. SkillMirror already retried with back-off; wait a minute and try again |
 | `EBADENGINE` / "Unsupported engine" warning | Your Node.js is older than 22.12. Install Node 26 LTS |
 
 ## Documentation

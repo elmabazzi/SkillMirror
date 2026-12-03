@@ -73,11 +73,13 @@ async function main() {
 
 main().catch((error: unknown) => {
   if (error instanceof AiError) {
-    console.error(`\n${error.safeMessage}`);
-    console.error(`(code: ${error.code}${error.details ? `, details: ${error.details}` : ""})`);
-    if (error.code === "not_configured") {
-      console.error("Set OPENAI_API_KEY in backend/.env (copy backend/.env.example).");
-    }
+    // This is a local admin tool, so it shows the redacted details too.
+    // Students would only ever see error.safeMessage.
+    console.error(`\nStudents would see: "${error.safeMessage}"`);
+    console.error(`Code: ${error.code}${error.details ? ` (${error.details})` : ""}`);
+    if (error.adminMessage) console.error(`What to do: ${error.adminMessage}`);
+    if (error.code === "not_configured") console.error("Copy backend/.env.example to backend/.env and set OPENAI_API_KEY.");
+    if (error.requestId) console.error(`OpenAI request id: ${error.requestId}`);
   } else {
     console.error("\nUnexpected error:", error instanceof Error ? error.message : error);
   }
