@@ -38,6 +38,16 @@ We chose one TypeScript-based stack across frontend and backend, with a file-bas
 | **better-sqlite3** | Node.js driver used by the backend to access SQLite |
 | **Drizzle ORM** | Schema definitions in TypeScript, type-safe queries and database migrations |
 
+## AI-assisted feedback
+
+| Technology | Role |
+|---|---|
+| **OpenAI API** (Responses API) | Drafts rubric-based feedback per submission and the three next steps of the readiness summary. Called only from the backend; the key lives in `backend/.env` (`OPENAI_API_KEY`) |
+| **openai** (official Node.js SDK) | API client with timeouts, retries and Structured Outputs |
+| **Zod** | Strict output schemas sent to the model, and input validation |
+
+The model is configurable (`OPENAI_MODEL`, default `gpt-5-mini`). Requests use `store: false`, and no names or email addresses are sent. See the README section "AI-assisted feedback" for the safeguards.
+
 ## Runtime and supporting tools
 
 | Technology | Role |
@@ -45,7 +55,8 @@ We chose one TypeScript-based stack across frontend and backend, with a file-bas
 | **Node.js 26 LTS** | Recommended runtime for both projects (minimum 22.12, set in each `package.json`). See the README for the tested version |
 | **npm** | Package manager; each project has its own `package-lock.json` |
 | **Drizzle Kit** | Generates and checks the SQL migrations from the Drizzle schema |
-| **tsx** | Runs the backend's TypeScript directly during development |
+| **tsx** | Runs the backend's TypeScript directly during development, and runs the tests |
+| **Node.js test runner** (`node:test`) | Backend tests, with in-memory SQLite databases and a fake AI model (no extra dependency) |
 | **Oxlint** | Linting for the frontend, from the official Vite React + TypeScript template |
 
 ## Project structure

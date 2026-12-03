@@ -9,8 +9,9 @@ This repository contains the **Weekend 2** build:
 - a **landing page** (React + TypeScript + Vite)
 - an **API** with one endpoint, `GET /health` (Node.js + Express + TypeScript)
 - a **SQLite database** with the full v1 data model and its first migration (better-sqlite3 + Drizzle ORM)
+- an **AI-assisted feedback service** (OpenAI API, server-side only): rubric-based feedback per submission and the three next steps of the readiness summary. It has **no public endpoint yet**; see [AI-assisted feedback](#ai-assisted-feedback)
 
-The rest of the product (sign-up, career snapshot, simulations, feedback, readiness summary) is documented in [`docs/`](docs/) but **not built yet**.
+The rest of the product (sign-up, career snapshot, simulation screens, uploads, readiness summary screens) is documented in [`docs/`](docs/) but **not built yet**.
 
 ---
 
@@ -91,14 +92,20 @@ SkillMirror/
 │   ├── public/brand/    Approved logo and icon (copies of docs/brand/logo)
 │   └── src/
 │       ├── pages/       One file per screen (Weekend 2: LandingPage only)
-│       ├── components/  Reusable UI
+│       ├── components/  Reusable UI, including the landing page illustrations
+│       ├── hooks/       Small React hooks (scroll reveal)
 │       └── styles/      tokens.css (brand design tokens), global.css
 └── backend/             API: Node.js + Express + TypeScript
+    ├── .env.example     Template for backend/.env (secrets, git-ignored)
     ├── drizzle/         SQL migrations (committed)
     ├── data/            SQLite database file (created locally, not in Git)
+    ├── scripts/         try-ai-feedback.ts: local check against the real OpenAI API
     └── src/
-        ├── routes/      HTTP endpoints (Weekend 2: health only)
+        ├── routes/      HTTP endpoints (health only)
+        ├── ai/          OpenAI client, prompts, output schemas and guardrails
+        ├── services/    Evaluation, gap analysis and next steps (database + AI)
         ├── models/      Data model types inferred from the schema
+        ├── test/        TEST-ONLY helpers and placeholder data for automated tests
         └── db/          Connection, migration runner, schema/
 ```
 
@@ -113,6 +120,8 @@ Run any of these from the repository root with `npm run <script> --prefix <proje
 | backend | `db:generate` | Creates a new migration after a schema change (see below) |
 | backend | `db:check` | Checks the migration files are consistent |
 | backend | `typecheck` | Type-checks the backend |
+| backend | `test` | Runs the automated tests (no OpenAI calls, no cost) |
+| backend | `ai:try` | Calls the **real** OpenAI API once with test-only content (needs `OPENAI_API_KEY`) |
 | frontend | `dev` | Starts the website with hot reload |
 | frontend | `build` | Type-checks and builds the production site into `frontend/dist/` |
 | frontend | `preview` | Serves the production build locally |
@@ -133,12 +142,23 @@ Run any of these from the repository root with `npm run <script> --prefix <proje
 
 ## Configuration
 
-No configuration is needed. To override the defaults, set environment variables before starting the API:
+No configuration is needed to run the site and the API. Settings come from environment variables or from an optional **`backend/.env`** file (git-ignored). Start from the template:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | Port for the API |
 | `DATABASE_PATH` | `data/skillmirror.db` | Database file, relative to `backend/` |
+| `OPENAI_API_KEY` | (empty) | Secret key for AI-assisted feedback. Without it, AI features report "not available" and everything else works |
+| `OPENAI_MODEL` | `gpt-5-mini` | OpenAI model used for feedback |
+| `OPENAI_TIMEOUT_MS` | `90000` | Time limit per OpenAI request |
+| `OPENAI_MAX_OUTPUT_TOKENS` | `8000` | Upper limit on the length of an AI answer |
+| `AI_SPOT_CHECK_RATE` | `0.1` | Share of evaluations sent to a random human spot check (BR-6) |
+
+**Never commit `backend/.env`, never put the key in frontend code, and never use a `VITE_` variable for it**: anything prefixed `VITE_` is published to every visitor's browser.
 
 ```powershell
 # Windows PowerShell
@@ -150,6 +170,48 @@ $env:PORT = "3001"; npm run dev --prefix backend
 PORT=3001 npm run dev --prefix backend
 ```
 
+## AI-assisted feedback
+
+SkillMirror uses the OpenAI API on the **server only** to draft feedback. It assists human judgement and never replaces it.
+
+**Per submission** (Journey 2): for each criterion of the published rubric of the exact simulation version, and only those, the AI returns:
+- a level: Not yet demonstrated, Developing, Meets junior expectations or Strong
+- evidence: what works and what is missing
+- a "Try this" suggestion
+- a confidence
+
+There is **no total score, ranking, pass/fail result or readiness verdict**. Answers that contain one are rejected.
+
+**Readiness summary** (Journey 3): after all three simulations, a separate step writes **exactly three next steps** from the skill-gap analysis (BR-8). Each step is tied to a gap or blind spot, with a "You're done when…" outcome and a time estimate.
+
+**Safeguards:**
+- Structured Outputs: strict JSON schemas, limited to the rubric's own criteria.
+- Output validation, with one retry.
+- Input size limits.
+- Student text is passed as data, and the model is told never to follow instructions inside it.
+- Low-confidence items and a random 10% go to the human review queue. Students can report any comment.
+- `store: false`, and no names or email addresses are sent.
+
+OpenAI states that API data is not used to train its models unless you opt in. Abuse-monitoring logs are kept for up to 30 days.
+
+**Not available yet:**
+- There is **no HTTP endpoint**. AI evaluation will be exposed once sign-in exists, so that only the owner can trigger it.
+- The real S1–S3 level descriptors, briefs and starter files are still to be written. The tests and `ai:try` use clearly labelled **TEST-ONLY placeholder content**.
+
+### Test it locally
+
+```powershell
+# 1. Automated tests: no API key needed, no cost
+npm test --prefix backend
+
+# 2. Real API check: needs your key in backend/.env (a few cents per run)
+Copy-Item backend\.env.example backend\.env   # then edit OPENAI_API_KEY
+npm run ai:try --prefix backend
+npm run ai:try --prefix backend -- --next-steps   # also the three next steps (4 more calls)
+```
+
+`ai:try` uses a temporary in-memory database and never touches `backend/data/skillmirror.db`.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -159,6 +221,8 @@ PORT=3001 npm run dev --prefix backend
 | `4 moderate severity vulnerabilities` in the backend | These come from an old esbuild bundled inside **drizzle-kit**, a development-only tool; the advisory concerns esbuild's dev web server, which drizzle-kit does not use. `npm audit --omit=dev` reports 0. **Do not run `npm audit fix --force`**: it downgrades drizzle-kit and breaks migrations |
 | `EADDRINUSE` / port already in use | Another program uses port 3000 or 5173. Stop it, or set `PORT` (API) as shown above. Vite picks the next free port automatically and prints it |
 | `/health` returns `503` | The database is missing or not migrated. Run `npm run db:migrate --prefix backend` and check the API terminal for the error |
+| `ai:try` says "AI-assisted feedback is not available right now" (`not_configured`) | `OPENAI_API_KEY` is missing or wrong in `backend/.env`. Create a key at platform.openai.com and paste it there |
+| `ai:try` reports `rate_limited` | Your OpenAI account has hit a rate limit or has no credit left. Check billing and usage in the OpenAI dashboard |
 | `EBADENGINE` / "Unsupported engine" warning | Your Node.js is older than 22.12. Install Node 26 LTS |
 
 ## Documentation

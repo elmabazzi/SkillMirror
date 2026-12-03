@@ -227,6 +227,7 @@ SQLite only enforces foreign keys when each connection turns them on. `backend/s
 | Only one published version per simulation (BR-13) | Partial unique index on `simulation_id` where `status = 'published'`. |
 | Deleting an account deletes all of the student's data (BR-12) | Every student-owned table cascades from `users` (`ON DELETE CASCADE`). |
 | Never more than three next steps (BR-8) | `CHECK (position BETWEEN 1 AND 3)` and `UNIQUE (summary_id, position)`. |
+| The submission access log is an audit trail (§2) | `submission_access_log.admin_id` has no cascade: an administrator account cannot be deleted while it has log entries. |
 
 Each composite foreign key points at columns that have their own unique key (for example `UNIQUE (id, simulation_version_id)` on `submissions`). SQLite requires this, and rejects inserts with "foreign key mismatch" without it.
 
@@ -234,15 +235,16 @@ Each composite foreign key points at columns that have their own unique key (for
 
 ## 4. Rules enforced in application code
 
-The database cannot check these on its own, because they depend on other rows existing. Each must be enforced by the feature that writes the data, when that feature is built.
+The database cannot check these on its own, because they depend on other rows existing. Each must be enforced by the feature that writes the data, when that feature is built. Rules marked **Implemented** already have code and tests in `backend/src/services/`.
 
 | Rule | Required behaviour |
 |---|---|
-| **Exactly three next steps (BR-8)** | Next steps 1, 2 and 3 **must be inserted together in one transaction**: all three are saved, or none are. A readiness summary is **not complete**, and must not be shown or shared, **unless all three exist**. |
+| **Exactly three next steps (BR-8)** | Next steps 1, 2 and 3 **must be inserted together in one transaction**: all three are saved, or none are. A readiness summary is **not complete**, and must not be shown or shared, **unless all three exist**. **Implemented** in `services/nextSteps.ts`: regenerating replaces all three in one transaction, and an invalid answer keeps the previous three. |
 | **Complete snapshot (Journey 1)** | The snapshot and a rating for every skill area of the path are saved in one transaction. |
 | **Snapshot first (BR-1)** | A submission can only be created when the student has a completed snapshot for that career path. |
-| **Summary prerequisites (BR-7)** | A summary is generated only when the snapshot exists and all three simulations have at least one evaluated submission. |
-| **Latest attempt counts (BR-5)** | The gap analysis uses the evaluated submission with the highest `attempt_number` for each simulation. Earlier attempts stay visible. |
+| **Summary prerequisites (BR-7)** | A summary is generated only when the snapshot exists and all three simulations have at least one evaluated submission. **Implemented** for next-step generation in `services/gapAnalysis.ts`. |
+| **Latest attempt counts (BR-5)** | The gap analysis uses the evaluated submission with the highest `attempt_number` for each simulation. Earlier attempts stay visible. **Implemented** in `services/gapAnalysis.ts`. |
+| **AI feedback is all-or-nothing (Journey 2)** | Feedback for every rubric criterion, `evaluated_at` and review-queue rows are saved in one transaction, only after the AI answer passes validation. If evaluation fails, the submission stays unevaluated and can be evaluated again. **Implemented** in `services/evaluation.ts`. |
 | **Active share link (BR-9, BR-12)** | A link works only if `revoked_at` is empty, `expires_at` is empty or in the future, and the owner has no `deletion_requested_at`. A deletion request also sets `revoked_at` on all of the student's links immediately. |
 | **Expiry choices (BR-9)** | The student can choose 7, 30 or 90 days, or no expiry. |
 | **Published versions are not edited (BR-13)** | Changes create a new version. Publishing it retires the previous one in the same transaction. |
@@ -271,3 +273,22 @@ Rubric levels (0–3), roles, goals and statuses are fixed lists, enforced with 
 | Total scores or "employability" numbers | Forbidden by BR-4 |
 | Uploads rejected by automatic validation | They do not use an attempt (BR-5) |
 | Plain share-link tokens | Only a hash is stored (BR-9) |
+| Raw AI answers, prompts or model confidence scores | Only the validated result is kept, mapped to existing columns (§7) |
+
+---
+
+## 7. How AI-assisted feedback maps to the tables
+
+The OpenAI integration (`backend/src/ai/`, `backend/src/services/`) uses the existing schema. It added **no tables or columns**.
+
+| AI output | Stored as | Rule |
+|---|---|---|
+| Level per rubric criterion (0–3) | `feedback_items.level` (one row per criterion of the exact version's rubric) | BR-3, BR-13 |
+| Evidence and "Try this" suggestion | `feedback_items.comment`, formatted as `<evidence>\n\nTry this: <suggestion>` (brand book §8) | Journey 2 |
+| Low confidence for a criterion | A `reviews` row with reason `low_confidence` and that `feedback_item_id` | BR-6 |
+| Random sample (about 10%) | A `reviews` row with reason `spot_check` | BR-6 |
+| Student reports a comment | A `reviews` row with reason `reported` (one open review per item) | BR-6 |
+| Evaluation finished | `submissions.evaluated_at` | BR-5 |
+| Three next steps of the summary | `next_steps` positions 1–3, with `kind`, `skill_area_id`, `action`, `outcome`, `time_estimate`, `resource` | BR-8 |
+
+Never stored or produced: a total, overall or numeric score, a ranking, a pass/fail result or a readiness or hiring verdict (BR-4). The service rejects AI answers that contain one.

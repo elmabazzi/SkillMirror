@@ -7,6 +7,8 @@ dist/
 # Local environment overrides (never commit secrets)
 .env
 .env.*
+# ...except the documented template, which contains no secrets
+!.env.example
 
 # SQLite database files (created locally by `npm run db:migrate`)
 *.db
