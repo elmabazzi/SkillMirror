@@ -1,6 +1,19 @@
-import { app } from "./app";
+import { createApp } from "./app";
+import { createAuth } from "./auth/auth";
 import { config } from "./config";
-import { sqlite } from "./db/client";
+import { db, sqlite } from "./db/client";
+
+let auth;
+try {
+  auth = createAuth(db);
+} catch (error) {
+  // e.g. BETTER_AUTH_SECRET missing: refuse to start, with a clear message.
+  console.error(`Cannot start SkillMirror API: ${(error as Error).message}`);
+  sqlite.close();
+  process.exit(1);
+}
+
+const app = createApp({ db, auth, allowedOrigins: config.auth.allowedOrigins });
 
 const server = app.listen(config.port, () => {
   console.log(`SkillMirror API listening on http://localhost:${config.port}`);
