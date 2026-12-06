@@ -1,0 +1,1 @@
+ALTER TABLE `simulation_versions` ADD `summary` text DEFAULT '' NOT NULL;

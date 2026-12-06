@@ -15,6 +15,13 @@
       "when": 1796584496349,
       "tag": "0001_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796585643851,
+      "tag": "0002_simulation_summary",
+      "breakpoints": true
     }
   ]
 }

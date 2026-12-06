@@ -70,6 +70,10 @@ export const simulationVersions = sqliteTable(
       .references(() => simulations.id),
     versionNumber: integer("version_number").notNull(),
     status: text("status", { enum: simulationVersionStatuses }).notNull().default("draft"),
+    // Short description for the simulation overview (flow-1 step 3). Versioned with the
+    // brief, so changes need approval (BR-13). Added by ALTER TABLE (migration 0002), so
+    // the SQL default is '' and "a published version has a summary" is enforced in code.
+    summary: text("summary").notNull().default(""),
     // Scenario, ticket, acceptance criteria and suggested time-box (Journey 2).
     brief: text("brief").notNull(),
     // "Download starter files / open starter repository" (Journey 2).
