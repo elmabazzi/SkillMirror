@@ -2,14 +2,20 @@
 // database and a test Better Auth instance, and offers a small request helper.
 
 import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import type { AddressInfo } from "node:net";
+import type { StructuredModel } from "../ai/model";
 import { createApp } from "../app";
 import { type AuthOptions, createAuth } from "../auth/auth";
 import { accounts, users } from "../db/schema";
 import type { Db } from "../db/types";
 import type { UserRole } from "../models";
 import { defaultRateLimits, type RateLimits } from "../auth/rateLimit";
-import { createTestDb } from "./helpers";
+import { EvaluationRunner } from "../services/evaluationRunner";
+import type { FetchLike } from "../services/github";
+import { createTestDb, FakeModel } from "./helpers";
 
 export const TEST_AUTH_SECRET = "TEST-ONLY-secret-TEST-ONLY-secret-0123456789";
 export const TEST_ORIGIN = "http://localhost:5173";
@@ -26,6 +32,8 @@ export type TestResponse = {
 
 type RequestOptions = {
   body?: unknown;
+  /** Multipart form (submissions). */
+  form?: FormData;
   rawBody?: string;
   cookie?: string;
   /** Origin header; pass null to send none. Defaults to the allowed test origin. */
@@ -36,6 +44,11 @@ type RequestOptions = {
 export type TestServerOptions = {
   rateLimits?: Partial<RateLimits>;
   auth?: AuthOptions;
+  /** The AI model used for evaluations. Default: a FakeModel with no answers (evaluation fails). */
+  model?: StructuredModel;
+  /** Fake GitHub download. Default: every download fails. */
+  fetchImpl?: FetchLike;
+  maxUploadBytes?: number;
 };
 
 export async function startTestServer(options: TestServerOptions = {}) {
@@ -52,11 +65,19 @@ export async function startTestServer(options: TestServerOptions = {}) {
     Object.entries(defaultRateLimits).map(([name, limit]) => [name, { ...limit, max: 1000 }]),
   ) as RateLimits;
   const rateLimits: RateLimits = { ...generous, ...options.rateLimits };
+  const uploadsPath = await mkdtemp(path.join(os.tmpdir(), "skillmirror-test-uploads-"));
+  let model: StructuredModel = options.model ?? new FakeModel();
+  const runner = new EvaluationRunner({ db, getModel: () => model, uploadsPath, log: () => {} });
   const app = createApp({
     db,
     auth,
     allowedOrigins: [TEST_ORIGIN],
     rateLimits,
+    getModel: () => model,
+    runner,
+    uploadsPath,
+    maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024,
+    fetchImpl: options.fetchImpl ?? (async () => new Response("Not Found", { status: 404 })),
   });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -68,8 +89,10 @@ export async function startTestServer(options: TestServerOptions = {}) {
     const origin = opts.origin === undefined ? TEST_ORIGIN : opts.origin;
     if (origin !== null) headers.origin = origin;
     if (opts.cookie) headers.cookie = opts.cookie;
-    let body: string | undefined;
-    if (opts.rawBody !== undefined) {
+    let body: string | FormData | undefined;
+    if (opts.form !== undefined) {
+      body = opts.form; // fetch sets the multipart content type
+    } else if (opts.rawBody !== undefined) {
       body = opts.rawBody;
       headers["content-type"] ??= "application/json";
     } else if (opts.body !== undefined) {
@@ -113,9 +136,15 @@ export async function startTestServer(options: TestServerOptions = {}) {
   async function close() {
     server.close();
     await once(server, "close");
+    await rm(uploadsPath, { recursive: true, force: true });
   }
 
-  return { db, auth, baseUrl, request, signUpBody, signUpStudent, signIn, close };
+  /** Replaces the AI model for the following evaluations. */
+  const setModel = (next: StructuredModel) => {
+    model = next;
+  };
+
+  return { db, auth, runner, uploadsPath, baseUrl, request, signUpBody, signUpStudent, signIn, setModel, close };
 }
 
 /**

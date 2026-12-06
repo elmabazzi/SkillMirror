@@ -22,10 +22,8 @@ import {
 import type { Db } from "../db/types";
 
 // Runs AI-assisted, rubric-based feedback for one stored submission (Journey 2)
-// and saves it. Server-side only: there is no HTTP endpoint until sign-in exists.
-//
-// Code files are passed in by the caller because reading a repository link or a ZIP
-// upload safely belongs to the (not yet built) submission feature.
+// and saves it. Started in the background by services/evaluationRunner.ts, which
+// reads the code files from the stored archive (services/codeArchive.ts).
 
 export type EvaluateSubmissionOptions = {
   submissionId: number;
@@ -148,9 +146,10 @@ export async function evaluateSubmission(db: Db, model: StructuredModel, options
 
 /**
  * BR-6: a student reports one AI feedback item for human review.
- * The caller must check that the item belongs to the signed-in student (sign-in is not built yet).
+ * The caller must check that the item belongs to the signed-in student
+ * (POST /api/feedback/:feedbackItemId/report does, in routes/submissions.ts).
  */
-export function reportFeedbackItem(db: Db, feedbackItemId: number): { reviewId: number } {
+export function reportFeedbackItem(db: Db, feedbackItemId: number): { reviewId: number; alreadyReported: boolean } {
   const item = db
     .select({ id: feedbackItems.id, submissionId: feedbackItems.submissionId })
     .from(feedbackItems)
@@ -163,12 +162,12 @@ export function reportFeedbackItem(db: Db, feedbackItemId: number): { reviewId: 
     .from(reviews)
     .where(and(eq(reviews.feedbackItemId, item.id), eq(reviews.reason, "reported"), isNull(reviews.resolvedAt)))
     .get();
-  if (open) return { reviewId: open.id }; // already waiting for a reviewer
+  if (open) return { reviewId: open.id, alreadyReported: true }; // already waiting for a reviewer
 
   const row = db
     .insert(reviews)
     .values({ submissionId: item.submissionId, feedbackItemId: item.id, reason: "reported" })
     .returning({ id: reviews.id })
     .get();
-  return { reviewId: row.id };
+  return { reviewId: row.id, alreadyReported: false };
 }

@@ -53,6 +53,14 @@ export const config = {
     secureCookies: isProduction,
   },
 
+  // Flow 1 submissions. Code archives (uploaded ZIPs and downloaded GitHub archives)
+  // are kept as <uploadsPath>/<submissionId>.zip so evaluation can be retried (git-ignored).
+  submissions: {
+    uploadsPath: path.resolve(process.env.UPLOADS_PATH ?? "data/uploads"),
+    maxUploadBytes: numberFromEnv("MAX_UPLOAD_MB", 10) * 1024 * 1024,
+    githubTimeoutMs: 20_000,
+  },
+
   // BR-6: share of evaluations randomly sent to human spot checks during the pilot.
   spotCheckRate: Math.min(1, Math.max(0, Number(process.env.AI_SPOT_CHECK_RATE ?? 0.1) || 0)),
 };

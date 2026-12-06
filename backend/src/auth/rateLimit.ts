@@ -48,10 +48,14 @@ export function rateLimit({ max, windowMs, key, now = Date.now }: RateLimitOptio
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-/** Limits per route group. Sign-in per IP + email; sign-up per IP. */
+/** Limits per route group. Sign-in and sign-up per IP (+ email); the rest per signed-in user. */
 export const defaultRateLimits = {
   signIn: { max: 10, windowMs: 15 * MINUTE },
   signUp: { max: 5, windowMs: HOUR },
+  // AI calls cost money: submissions and evaluation retries are limited per student.
+  submit: { max: 10, windowMs: HOUR },
+  evaluate: { max: 5, windowMs: HOUR },
+  report: { max: 20, windowMs: HOUR },
 } satisfies Record<string, RateLimit>;
 
 export type RateLimits = typeof defaultRateLimits;

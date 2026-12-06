@@ -16,6 +16,9 @@ dist/
 *.db-wal
 *.db-shm
 
+# Submitted code archives (student data, BR-12)
+backend/data/uploads/
+
 # Logs
 *.log
 npm-debug.log*

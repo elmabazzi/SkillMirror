@@ -1,3 +1,4 @@
+import { getStructuredModel } from "./ai/model";
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
 import { config } from "./config";
@@ -13,7 +14,7 @@ try {
   process.exit(1);
 }
 
-const app = createApp({ db, auth, allowedOrigins: config.auth.allowedOrigins });
+const app = createApp({ db, auth, allowedOrigins: config.auth.allowedOrigins, getModel: getStructuredModel });
 
 const server = app.listen(config.port, () => {
   console.log(`SkillMirror API listening on http://localhost:${config.port}`);

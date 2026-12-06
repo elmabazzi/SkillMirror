@@ -248,5 +248,14 @@ export async function generateSubmissionFeedback(model: StructuredModel, input: 
 
 /** Text stored in feedback_items.comment, following the brand book §8 feedback format. */
 export function formatFeedbackComment(item: Pick<CriterionFeedback, "evidence" | "suggestion">): string {
-  return `${item.evidence}\n\nTry this: ${item.suggestion}`;
+  return `${item.evidence}${TRY_THIS_SEPARATOR}${item.suggestion}`;
+}
+
+const TRY_THIS_SEPARATOR = "\n\nTry this: ";
+
+/** The reverse of formatFeedbackComment. A comment without the separator is all evidence. */
+export function parseFeedbackComment(comment: string): { evidence: string; tryThis: string | null } {
+  const at = comment.lastIndexOf(TRY_THIS_SEPARATOR);
+  if (at === -1) return { evidence: comment, tryThis: null };
+  return { evidence: comment.slice(0, at), tryThis: comment.slice(at + TRY_THIS_SEPARATOR.length) };
 }
