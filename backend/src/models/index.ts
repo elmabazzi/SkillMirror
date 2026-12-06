@@ -2,12 +2,14 @@
 // `X` is a row as read from the database; `NewX` is the shape accepted on insert.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import type {
+  accounts,
   careerPaths,
   feedbackItems,
   nextSteps,
   readinessSummaries,
   reviews,
   rubricCriteria,
+  sessions,
   shareLinks,
   simulationVersionCriteria,
   simulationVersions,
@@ -18,12 +20,21 @@ import type {
   submissionAccessLog,
   submissions,
   users,
+  verifications,
 } from "../db/schema";
 
 // Users
 export type User = InferSelectModel<typeof users>;
 export type NewUser = InferInsertModel<typeof users>;
 export type UserRole = User["role"];
+
+// Authentication (Better Auth tables)
+export type Session = InferSelectModel<typeof sessions>;
+export type NewSession = InferInsertModel<typeof sessions>;
+export type Account = InferSelectModel<typeof accounts>;
+export type NewAccount = InferInsertModel<typeof accounts>;
+export type Verification = InferSelectModel<typeof verifications>;
+export type NewVerification = InferInsertModel<typeof verifications>;
 
 // Content
 export type CareerPath = InferSelectModel<typeof careerPaths>;

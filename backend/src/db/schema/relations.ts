@@ -1,4 +1,5 @@
 import { relations } from "drizzle-orm";
+import { accounts, sessions } from "./auth";
 import {
   careerPaths,
   rubricCriteria,
@@ -19,6 +20,16 @@ export const usersRelations = relations(users, ({ many }) => ({
   snapshots: many(snapshots),
   submissions: many(submissions),
   readinessSummaries: many(readinessSummaries),
+  sessions: many(sessions),
+  accounts: many(accounts),
+}));
+
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+  user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+
+export const accountsRelations = relations(accounts, ({ one }) => ({
+  user: one(users, { fields: [accounts.userId], references: [users.id] }),
 }));
 
 export const careerPathsRelations = relations(careerPaths, ({ many }) => ({
