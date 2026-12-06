@@ -5,7 +5,7 @@
 | **Version** | 1.0 |
 | **Date** | 22 November 2026 |
 | **Related documents** | [rules-and-flows.md](rules-and-flows.md) · [business.md](business.md) · [stack.md](stack.md) |
-| **Scope** | Version 1 (MVP) database schema. Created by migration `backend/drizzle/0000_initial_schema.sql`. |
+| **Scope** | Version 1 (MVP) database schema. Created by migrations `backend/drizzle/0000_initial_schema.sql`, `0001_auth_tables.sql` (sign-in with Better Auth) and `0002_simulation_summary.sql` (overview text). |
 | **Source of truth** | The Drizzle schema in `backend/src/db/schema/`. This document explains it; if they ever disagree, the schema wins and this document must be updated. |
 
 Every table and field below comes from a rule or flow in [rules-and-flows.md](rules-and-flows.md). Nothing is stored "just in case".
@@ -22,6 +22,8 @@ erDiagram
     users |o--o{ simulation_versions : "approves (admin)"
     users |o--o{ reviews : "resolves (reviewer)"
     users ||--o{ submission_access_log : "accesses (admin)"
+    users ||--o{ sessions : "signs in with"
+    users ||--o{ accounts : "has password in"
 
     career_paths ||--o{ skill_areas : "has"
     career_paths ||--o{ simulations : "has"
@@ -55,6 +57,39 @@ erDiagram
         timestamp age_confirmed_at
         timestamp terms_accepted_at
         timestamp deletion_requested_at "nullable"
+        text name "library-required, always empty"
+        text image "library-required, always NULL"
+        bool email_verified "false until verification exists"
+        timestamp created_at
+        timestamp updated_at
+    }
+    sessions {
+        int id PK
+        text token UK
+        int user_id FK
+        timestamp expires_at
+        text ip_address "always NULL"
+        text user_agent "always NULL"
+        timestamp created_at
+        timestamp updated_at
+    }
+    accounts {
+        int id PK
+        int user_id FK
+        text account_id
+        text provider_id "credential"
+        text password "library scrypt hash"
+        text access_token "unused OAuth columns, NULL"
+        timestamp created_at
+        timestamp updated_at
+    }
+    verifications {
+        int id PK
+        text identifier
+        text value
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
     }
     career_paths {
         int id PK
@@ -82,6 +117,7 @@ erDiagram
         int simulation_id FK
         int version_number
         text status "draft | published | retired"
+        text summary "overview text"
         text brief
         text starter_url
         json required_deliverables
@@ -188,13 +224,34 @@ erDiagram
 
 | Table | Purpose | Key constraints | Source |
 |---|---|---|---|
-| **users** | Registered accounts: students and internal staff. Visitors and summary viewers have no account. | `email` unique. `role` limited to student / content_author / administrator. Age confirmation and terms acceptance are required. | §2 roles, BR-2, BR-12, Journey 1 |
+| **users** | Registered accounts: students and internal staff. Visitors and summary viewers have no account. Also Better Auth's user model. | `email` unique. `role` limited to student / content_author / administrator. Age confirmation and terms acceptance are required. `name`, `image`, `email_verified`, `created_at` and `updated_at` exist because the library requires them (see §2a). | §2 roles, BR-2, BR-12, Journey 1 |
 | **career_paths** | Target roles. v1 has one: Junior Frontend Developer. | `name` unique. | §1 |
 | **skill_areas** | The skill profile of a career path (8 areas in v1). | Unique per path. | §6 |
 | **rubric_criteria** | Criteria such as F-1 or A-2. Each maps to exactly one skill area. | `code` unique. | §5, §6 |
 | **simulations** | S1, S2 and S3. | Unique code per path. | §7 |
-| **simulation_versions** | Versioned content of a simulation: brief, starter files, required deliverables. | Unique version number per simulation. Status limited to draft / published / retired. **At most one published version per simulation** (partial unique index). A published version must have `published_at`. | BR-13 |
+| **simulation_versions** | Versioned content of a simulation: overview summary, brief, starter files, required deliverables. | Unique version number per simulation. Status limited to draft / published / retired. **At most one published version per simulation** (partial unique index). A published version must have `published_at`. | BR-13 |
 | **simulation_version_criteria** | The published rubric of one version, with level descriptors per criterion. | Composite primary key (version, criterion). | BR-3, §1 |
+
+### Sign-in (Better Auth)
+
+Added by migration `0001_auth_tables`. The shape of these tables is set by the authentication library, [Better Auth](https://www.better-auth.com/), and only the library writes them (plus the staff CLI scripts, which hash passwords with the library's own function). This is a deliberate exception to "every column traces back to a rule": a column the library requires but SkillMirror does not need is kept **empty**, never filled.
+
+| Table | Purpose | Key constraints | Source |
+|---|---|---|---|
+| **sessions** | One row per signed-in browser session. | `token` unique. Cascades from `users`. `expires_at` later than `created_at`. `ip_address` and `user_agent` are always empty (IP tracking is off; a hook blanks the user agent). The library stores the session token itself, not a hash; the cookie is signed with `BETTER_AUTH_SECRET` and sessions end after a fixed time. | flow-1 step 1, BR-12 |
+| **accounts** | The user's sign-in method. Only provider `credential` (email + password) is used; `password` is the library's scrypt hash. | Cascades from `users`. The OAuth token columns are part of the library's model and stay empty. | flow-1 step 1 |
+| **verifications** | Required by the library at start-up. Will hold email-verification and password-reset tokens once those exist. | Stays empty until then (email verification and reset are deferred: no email provider yet). | Library requirement |
+
+#### §2a. Library-required columns in `users`
+
+| Column | Value in SkillMirror |
+|---|---|
+| `name` | Always `''`. Names are never collected (data minimisation). |
+| `image` | Always `NULL`. |
+| `email_verified` | Always false until email verification is built. |
+| `created_at`, `updated_at` | The real time of each insert or update. The SQL default `0` exists only so the columns could be added to existing rows. |
+
+These columns were added with `ALTER TABLE ... ADD COLUMN`, which in SQLite cannot add table `CHECK`s or expression defaults. Rebuilding `users` instead is unsafe: Drizzle runs migrations in a transaction, where `PRAGMA foreign_keys=OFF` has no effect, so dropping `users` would cascade-delete every student's data. The rules above are therefore enforced in code (§4).
 
 ### Student journey
 
@@ -225,7 +282,7 @@ SQLite only enforces foreign keys when each connection turns them on. `backend/s
 | A next step only targets skill areas of the summary's career path (BR-8) | `next_steps` stores `career_path_id`. Composite foreign keys to `readiness_summaries(id, career_path_id)` and `skill_areas(id, career_path_id)`. |
 | A disputed feedback item belongs to the reviewed submission (BR-6) | Composite foreign key (`feedback_item_id`, `submission_id`) → `feedback_items(id, submission_id)`. |
 | Only one published version per simulation (BR-13) | Partial unique index on `simulation_id` where `status = 'published'`. |
-| Deleting an account deletes all of the student's data (BR-12) | Every student-owned table cascades from `users` (`ON DELETE CASCADE`). |
+| Deleting an account deletes all of the student's data (BR-12) | Every student-owned table, including `sessions` and `accounts`, cascades from `users` (`ON DELETE CASCADE`). |
 | Never more than three next steps (BR-8) | `CHECK (position BETWEEN 1 AND 3)` and `UNIQUE (summary_id, position)`. |
 | The submission access log is an audit trail (§2) | `submission_access_log.admin_id` has no cascade: an administrator account cannot be deleted while it has log entries. |
 
@@ -248,7 +305,18 @@ The database cannot check these on its own, because they depend on other rows ex
 | **Active share link (BR-9, BR-12)** | A link works only if `revoked_at` is empty, `expires_at` is empty or in the future, and the owner has no `deletion_requested_at`. A deletion request also sets `revoked_at` on all of the student's links immediately. |
 | **Expiry choices (BR-9)** | The student can choose 7, 30 or 90 days, or no expiry. |
 | **Published versions are not edited (BR-13)** | Changes create a new version. Publishing it retires the previous one in the same transaction. |
-| **Students submit; staff test (§2)** | Only students make real submissions. Content authors and administrators use test mode. |
+| **Students submit; staff test (§2)** | Only students make real submissions. Content authors and administrators use test mode. **Implemented** in the routes (`requireRole`); staff get 403 on every student-only endpoint. |
+| **Snapshot first (BR-1), in the API** | **Implemented** in `services/submissions.ts` and `services/simulations.ts`: no submission, brief or rubric without a completed snapshot (409 `snapshot_required`). |
+| **Submit only to the current version (BR-13)** | A submission must use the simulation's currently published version; otherwise 409 `version_changed`. Students can still read an older version they submitted against. **Implemented**. |
+| **One evaluation at a time (BR-5)** | A new submission is refused while an earlier one for the same simulation is unevaluated (409 `evaluation_pending`); the student retries that evaluation instead (`POST /api/submissions/:id/evaluate`), so a failed evaluation never costs an attempt. **Implemented**. |
+| **Validation before storage (BR-5)** | Every check, including reading the code archive within the AI size limits, runs before the row is inserted. `attempt_number` is assigned in the insert transaction. **Implemented**. |
+| **Code archive kept for evaluation** | Each submission's code (uploaded ZIP or downloaded GitHub archive) is stored as `UPLOADS_PATH/<submission id>.zip`. `zip_path` holds that file name for uploads; for repository links `repo_url` is stored and the archive file exists by the same naming rule. **Account deletion (BR-12, not built yet) must delete these files too.** |
+| **A published version has a summary** | `summary` was added by `ALTER TABLE` with default `''`; publishing (not built yet) must require a non-empty summary. |
+| **Ownership** | Every student endpoint looks up records by (id, signed-in user id); another student's record answers 404. **Implemented**. |
+| **Library-required user columns stay empty (§2a)** | `users.name` is always `''` and `users.image` always `NULL`; sign-up never accepts them (the sign-up body is strict). |
+| **Roles are never client-supplied (§2)** | Sign-up always creates a `student`. The sign-up body is validated strictly, so any extra field, including `role`, is rejected before the library runs. Staff accounts are created only by a CLI script. |
+| **No sign-in after a deletion request (BR-12)** | A user with `deletion_requested_at` cannot create a session, and existing sessions are rejected. |
+| **Sessions store no IP address or user agent** | IP tracking is off in the library, and a session hook blanks `user_agent`. |
 
 ---
 
@@ -258,6 +326,8 @@ The database cannot check these on its own, because they depend on other rows ex
 |---|---|
 | Skill-gap analysis: strength, gap, blind spot, not assessed (§6) | Snapshot ratings and the feedback levels of the latest evaluated attempts |
 | Attempts remaining (BR-5) | Count of the student's submissions for the simulation |
+| Submission status (evaluating / evaluation failed / feedback ready) | `evaluated_at`, plus whether the server is evaluating it right now (in memory) |
+| "What a strong submission looks like" | The `strong` level descriptor of the exact version's rubric |
 | Anonymised usage statistics (§2) | Aggregate queries |
 
 Rubric levels (0–3), roles, goals and statuses are fixed lists, enforced with `CHECK` constraints instead of lookup tables.
@@ -269,7 +339,8 @@ Rubric levels (0–3), roles, goals and statuses are fixed lists, enforced with 
 | Not stored | Why |
 |---|---|
 | Student names or other profile details | No rule needs them (data minimisation) |
-| Login credentials or sessions | The login method is not decided yet. Added with the authentication feature |
+| Plain passwords | Only the library's scrypt hash is stored, in `accounts.password` |
+| IP addresses and browser details of sessions | Not needed (data minimisation); the library's columns stay empty |
 | Total scores or "employability" numbers | Forbidden by BR-4 |
 | Uploads rejected by automatic validation | They do not use an attempt (BR-5) |
 | Plain share-link tokens | Only a hash is stored (BR-9) |

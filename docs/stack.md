@@ -28,6 +28,7 @@ We chose one TypeScript-based stack across frontend and backend, with a file-bas
 |---|---|
 | **Node.js** | JavaScript runtime for the server |
 | **Express** | Web framework for the HTTP API |
+| **Better Auth** | Email + password sign-in: password hashing, sessions and signed session cookies, stored in SQLite through its Drizzle adapter. Its own HTTP handler is not mounted; SkillMirror's routes call it directly |
 | **TypeScript** | Typed JavaScript for all backend code |
 
 ## Database

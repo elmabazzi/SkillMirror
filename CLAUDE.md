@@ -6,13 +6,13 @@ Guidance for Claude Code when working in this repository.
 
 SkillMirror: a career exploration tool where CS/IT students try three realistic Junior Frontend Developer tasks, get rubric-based AI-assisted feedback, and leave with a readiness summary and exactly three next steps.
 
-**Current state: Weekend 2 + AI feedback service.** Built so far:
+**Current state: Weekend 2 + AI feedback service + sign-in + Flow 1 backend.** Built so far:
 - `frontend/`: the landing page only
-- `backend/`: `GET /health` only (no other HTTP endpoints)
-- the SQLite schema for all v1 tables, with migration `0000_initial_schema`
-- the AI-assisted feedback service (OpenAI, server-side): per-submission rubric feedback, the skill-gap analysis, the three next steps of the readiness summary, and reporting feedback for review. It is called from code, tests and `scripts/try-ai-feedback.ts` only. **No HTTP endpoint until sign-in exists.**
+- `backend/`: `GET /health`, the four auth endpoints (Better Auth) and the Flow 1 endpoints of `docs/flow-1.md` (dashboard, snapshot status, simulations, brief, rubric, attempts, submissions, evaluation retry, feedback, report). The frontend for them is not built yet
+- the SQLite schema for all v1 tables plus the Better Auth tables (migrations `0000`–`0002`)
+- the AI-assisted feedback service (OpenAI, server-side): per-submission rubric feedback, the skill-gap analysis, the three next steps of the readiness summary, and reporting feedback for review. Submissions are evaluated in the background by `services/evaluationRunner.ts`; the AI service has no endpoint of its own.
 
-All other journeys (sign-up, onboarding, snapshot, dashboard, simulation screens, submission upload, summary screens, sharing, admin) are **documented in `docs/rules-and-flows.md` but not built**. Do not build them unless the user explicitly asks for that feature.
+All other journeys (onboarding, snapshot, the Flow 1 screens, summary screens, sharing, admin) are **documented in `docs/rules-and-flows.md` but not built**. Do not build them unless the user explicitly asks for that feature.
 
 The real S1–S3 briefs, level descriptors and starter files **do not exist yet**. Never invent them. Test data in `backend/src/test/` is TEST-ONLY placeholder content.
 
@@ -30,6 +30,8 @@ npm test --prefix backend                           # node:test, in-memory DB, f
 npm run ai:check --prefix backend                   # is the key valid? 1 free GET /v1/models, no generation
 npm run ai:check --prefix backend -- --credits      # + 1 minimal request to detect missing credits
 npm run ai:try --prefix backend                     # REAL feedback generation with test-only content (needs credits)
+npm run db:seed-dev --prefix backend                # DEV ONLY: placeholder path, S1–S3, published S2 v1 (idempotent)
+npm run dev:complete-snapshot --prefix backend -- <email>   # DEV ONLY: completed snapshot for an existing student (idempotent)
 npm run db:generate --prefix backend -- --name <change>   # after editing the schema
 npm run db:check --prefix backend
 npm run build --prefix frontend                     # includes the TypeScript check
@@ -56,9 +58,16 @@ Node.js 26 LTS is recommended (minimum 22.12, set in both `package.json` files).
   - `guardrails.ts`: shared rules and the verdict check
   - `submissionFeedback.ts`, `nextSteps.ts`: prompts, schemas and validation
   - `errors.ts`: safe errors
-- `backend/src/services/`: database + AI workflows (`evaluation.ts`, `gapAnalysis.ts`, `nextSteps.ts`). They take a `Db` (`src/db/types.ts`) so tests can use in-memory databases.
-- `backend/src/test/`: TEST-ONLY helpers, placeholder data and `FakeModel`. Tests sit next to the code as `*.test.ts`.
-- `backend/scripts/`: local tools (`try-ai-feedback.ts`).
+- `backend/src/services/`: database + AI workflows. They take a `Db` (`src/db/types.ts`) so tests can use in-memory databases.
+  - AI: `evaluation.ts`, `gapAnalysis.ts`, `nextSteps.ts`; `evaluationRunner.ts` runs evaluations in the background
+  - Flow 1: `simulations.ts`, `submissions.ts` (validation before storage), `attempts.ts` (`MAX_ATTEMPTS`), `codeArchive.ts` (safe ZIP reading within the AI limits), `github.ts` (public GitHub archives from codeload.github.com only)
+- `backend/src/auth/`: sign-in. `auth.ts` is the only Better Auth instance (`createAuth(db)`); `middleware.ts` (`requireAuth`, `requireRole`, `currentUser`), `permissions.ts` (role groups), `userId.ts` (`toUserId`), `originCheck.ts`, `rateLimit.ts`.
+- `backend/src/http/errors.ts`: `ApiError` and the error handler (one safe JSON error shape).
+- `backend/src/routes/`: `api.ts` (everything under `/api`, closed by default), `auth.ts`, `student.ts`, `simulations.ts`, `submissions.ts`, `health.ts`. `src/app.ts` is `createApp({ db, auth, allowedOrigins, getModel, ... })`.
+- `backend/data/uploads/`: stored code archives (`<submission id>.zip`, git-ignored, student data).
+- `backend/src/test/`: TEST-ONLY helpers, placeholder data and `FakeModel`; `http.ts` starts the real app on a random port with an in-memory DB. Tests sit next to the code as `*.test.ts`.
+- `backend/scripts/`: local tools (`try-ai-feedback.ts`, `seed-dev.ts`, `complete-snapshot.ts`).
+- `backend/src/devtools/`: DEVELOPMENT-ONLY helpers behind `db:seed-dev` and `dev:complete-snapshot` (`devData.ts`) and their clearly labelled placeholder content (`placeholderContent.ts`, every text starts with "PLACEHOLDER — not real content."). Never imported by the app; both refuse to run when `NODE_ENV=production`. They are not the real S1–S3 content.
 
 ## Documentation (read before product work)
 
@@ -86,6 +95,7 @@ Node.js 26 LTS is recommended (minimum 22.12, set in both `package.json` files).
 - Several rules are enforced by composite foreign keys (feedback criteria belong to the submission's exact rubric version; ratings and next steps stay inside one career path). Keep the extra columns and composite unique keys that make this work.
 - The rules the database cannot enforce are listed in `docs/data-model.md` §4. Each must be implemented in code by the feature that writes that data.
 - Schema changes: edit `src/db/schema/`, run `db:generate` with a descriptive `--name`, review the SQL, commit it, and update `docs/data-model.md`. Never edit a committed migration.
+- **Never let a migration rebuild a table that others reference with `ON DELETE CASCADE`** (look for `__new_<table>` in the SQL). Drizzle runs migrations in a transaction, where `PRAGMA foreign_keys=OFF` is ignored, so the `DROP TABLE` would cascade-delete data. Add columns with `ALTER TABLE ADD COLUMN` instead (constant defaults only, no new table `CHECK`s) and enforce the rest in code.
 - No speculative fields: every column must trace back to a documented rule or flow.
 
 ## AI rules (OpenAI integration)
@@ -103,6 +113,16 @@ Node.js 26 LTS is recommended (minimum 22.12, set in both `package.json` files).
 - **Endpoints:** any future endpoint that triggers AI must require sign-in and check that the submission or summary belongs to the user. Add rate limits too, because AI calls cost money.
 - **Tests never call OpenAI.** Use `FakeModel` or a fake `fetch`.
 - **Verifying the key:** use `ai:check` (`src/ai/keyCheck.ts`), not a generation request. By default it makes one free request; `--credits` adds one minimal request. The project currently has no API credits (by design, for now), so don't propose buying credits or making generation calls just to test the key.
+
+## Authentication rules
+
+- **Better Auth only.** Never hash, verify or store passwords or sessions by hand. Staff scripts hash with `(await auth.$context).password.hash`.
+- **Never mount `auth.handler`.** Our own routes in `routes/auth.ts` call `auth.api.*`. Mounting the handler would expose many library endpoints.
+- **Closed by default.** In `routes/api.ts` only sign-up and sign-in come before `requireAuth`; new routers go after it and add `requireRole(roleGroups.…)`. Another user's record answers 404.
+- **Roles come from the server.** Sign-up creates `student` (strict body; hook forces the role). Role and deletion flag are read fresh from `users` on every request.
+- **User IDs:** Better Auth returns strings. Convert only with `toUserId`; database code uses only `req.user.id`.
+- **Our own Origin check and rate limits** protect every state-changing route (`auth.api.*` calls skip the library's). AI endpoints need rate limits too.
+- Sessions have a fixed lifetime (`SESSION_TTL_DAYS`), store no IP or user agent, and stop working after a deletion request (BR-12). `BETTER_AUTH_SECRET` is required.
 
 ## Frontend and brand rules
 

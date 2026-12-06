@@ -4,14 +4,15 @@
 
 SkillMirror is a career exploration tool for Computer Science and IT students. Students try realistic Junior Frontend Developer tasks, get honest feedback against clear criteria, and leave with three concrete next steps.
 
-This repository contains the **Weekend 2** build:
+This repository contains:
 
 - a **landing page** (React + TypeScript + Vite)
-- an **API** with one endpoint, `GET /health` (Node.js + Express + TypeScript)
-- a **SQLite database** with the full v1 data model and its first migration (better-sqlite3 + Drizzle ORM)
-- an **AI-assisted feedback service** (OpenAI API, server-side only): rubric-based feedback per submission and the three next steps of the readiness summary. It has **no public endpoint yet**; see [AI-assisted feedback](#ai-assisted-feedback)
+- an **API** (Node.js + Express + TypeScript): `GET /health`, sign-up / sign-in / sign-out / me (Better Auth), and the signed-in backend of Flow 1 ([`docs/flow-1.md`](docs/flow-1.md)): dashboard, simulations, brief and rubric, submissions, AI evaluation, feedback and reporting
+- a **SQLite database** with the full v1 data model (better-sqlite3 + Drizzle ORM)
+- an **AI-assisted feedback service** (OpenAI API, server-side only): rubric-based feedback per submission and the three next steps of the readiness summary; see [AI-assisted feedback](#ai-assisted-feedback)
+- two **development-only scripts** that prepare a local database for Flow 1; see [Prepare a local database for Flow 1](#prepare-a-local-database-for-flow-1)
 
-The rest of the product (sign-up, career snapshot, simulation screens, uploads, readiness summary screens) is documented in [`docs/`](docs/) but **not built yet**.
+The Flow 1 **screens** are not built yet. The rest of the product (career snapshot screens, readiness summary, sharing, admin) is documented in [`docs/`](docs/) but **not built yet**.
 
 ---
 
@@ -46,7 +47,7 @@ Then:
 npm ci --prefix backend; npm ci --prefix frontend
 ```
 
-**2. Terminal 1: start the API.** This creates or updates the database first, then starts the server.
+**2. Terminal 1: start the API.** This creates or updates the database first, then starts the server. It needs `BETTER_AUTH_SECRET` in `backend/.env` (see step 1 of [Prepare a local database for Flow 1](#prepare-a-local-database-for-flow-1)).
 
 ```powershell
 npm run dev --prefix backend
@@ -99,7 +100,7 @@ SkillMirror/
     ├── .env.example     Template for backend/.env (secrets, git-ignored)
     ├── drizzle/         SQL migrations (committed)
     ├── data/            SQLite database file (created locally, not in Git)
-    ├── scripts/         try-ai-feedback.ts: local check against the real OpenAI API
+    ├── scripts/         try-ai-feedback.ts (real OpenAI check), seed-dev.ts and complete-snapshot.ts (dev only)
     └── src/
         ├── routes/      HTTP endpoints (health only)
         ├── ai/          OpenAI client, prompts, output schemas and guardrails
@@ -119,6 +120,8 @@ Run any of these from the repository root with `npm run <script> --prefix <proje
 | backend | `db:migrate` | Applies pending migrations to the database |
 | backend | `db:generate` | Creates a new migration after a schema change (see below) |
 | backend | `db:check` | Checks the migration files are consistent |
+| backend | `db:seed-dev` | **Development only.** Adds placeholder simulation content (see [below](#prepare-a-local-database-for-flow-1)). Safe to run again |
+| backend | `dev:complete-snapshot` | **Development only.** Gives an existing student a completed career snapshot: `-- <email>`. Safe to run again |
 | backend | `typecheck` | Type-checks the backend |
 | backend | `test` | Runs the automated tests (no OpenAI calls, no cost) |
 | backend | `ai:check` | Checks that `OPENAI_API_KEY` works: **one free request, no text generation**. Add `-- --credits` to also detect missing credits |
@@ -143,7 +146,7 @@ Run any of these from the repository root with `npm run <script> --prefix <proje
 
 ## Configuration
 
-No configuration is needed to run the site and the API. Settings come from environment variables or from an optional **`backend/.env`** file (git-ignored). Start from the template:
+The API needs one setting, `BETTER_AUTH_SECRET` (below); everything else has a default. Settings come from environment variables or from an optional **`backend/.env`** file (git-ignored). Start from the template:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
@@ -158,6 +161,7 @@ Copy-Item backend\.env.example backend\.env
 | `OPENAI_TIMEOUT_MS` | `90000` | Time limit per OpenAI request |
 | `OPENAI_MAX_OUTPUT_TOKENS` | `8000` | Upper limit on the length of an AI answer |
 | `AI_SPOT_CHECK_RATE` | `0.1` | Share of evaluations sent to a random human spot check (BR-6) |
+| `BETTER_AUTH_SECRET` | (none, **required**) | Signs session cookies. At least 32 random characters. The API refuses to start without it. See `backend/.env.example` for the other sign-in and upload settings |
 
 **Never commit `backend/.env`, never put the key in frontend code, and never use a `VITE_` variable for it**: anything prefixed `VITE_` is published to every visitor's browser.
 
@@ -170,6 +174,46 @@ $env:PORT = "3001"; npm run dev --prefix backend
 # Git Bash, macOS, Linux
 PORT=3001 npm run dev --prefix backend
 ```
+
+## Prepare a local database for Flow 1
+
+**Development only.** The real S1–S3 content and the career snapshot screens do not exist yet. To try Flow 1 locally, two scripts fill the gap:
+
+| Script | What it does |
+|---|---|
+| `db:seed-dev` | Adds the Junior Frontend Developer path with its 8 skill areas and 11 criteria (rules-and-flows §5/§6), S1–S3, and one **published S2 version** with its 8-criterion rubric. The brief, summary, level descriptors and starter link are **placeholders**: every text starts with "PLACEHOLDER — not real content.", and the starter link points to `example.com`. S1 and S3 show as "not available yet". If the path already exists, nothing changes |
+| `dev:complete-snapshot` | Gives an **existing student** account a completed career snapshot (BR-1): placeholder answers and a self-rating of 2 for **every** skill area, saved in one transaction. It refuses unknown emails, staff accounts and accounts with a deletion request. If the student already has a snapshot, nothing changes |
+
+Both refuse to run when `NODE_ENV=production`, and both can safely be run again. They write to the same database as the API (`DATABASE_PATH`), and the API does **not** need a restart.
+
+All commands run from the repository root in Windows PowerShell:
+
+```powershell
+# 1. Once: create backend\.env and set BETTER_AUTH_SECRET
+Copy-Item backend\.env.example backend\.env
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+#    Paste the printed value after BETTER_AUTH_SECRET= in backend\.env and save it.
+
+# 2. Once: install
+npm ci --prefix backend
+
+# 3. Terminal 1: start the API (applies migrations; keep it running)
+npm run dev --prefix backend
+
+# 4. Terminal 2: add the placeholder content
+npm run db:seed-dev --prefix backend
+
+# 5. Terminal 2: sign up a test student. Until the sign-up page exists, call the API directly:
+$body = @{ email = "student@example.com"; password = "choose-a-long-password"; ageConfirmed = $true; termsAccepted = $true } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/auth/sign-up -Headers @{ Origin = "http://localhost:5173" } -ContentType "application/json" -Body $body
+
+# 6. Terminal 2: give that student a completed snapshot
+npm run dev:complete-snapshot --prefix backend -- student@example.com
+```
+
+The password must have at least 10 characters. Step 5 sets `Origin`, because the API refuses state-changing requests from unknown origins. `--email student@example.com` works in step 6 too.
+
+**Start again from scratch:** stop the API, delete `backend\data\skillmirror.db` (plus any `-wal` / `-shm` files) and the `backend\data\uploads\` folder, then repeat steps 3 to 6.
 
 ## AI-assisted feedback
 
@@ -196,7 +240,7 @@ There is **no total score, ranking, pass/fail result or readiness verdict**. Ans
 OpenAI states that API data is not used to train its models unless you opt in. Abuse-monitoring logs are kept for up to 30 days.
 
 **Not available yet:**
-- There is **no HTTP endpoint**. AI evaluation will be exposed once sign-in exists, so that only the owner can trigger it.
+- The AI service has no endpoint of its own. It runs in the background after a signed-in student submits S2 work, and only the owner can retry it or see the feedback.
 - The real S1–S3 level descriptors, briefs and starter files are still to be written. The tests and `ai:try` use clearly labelled **TEST-ONLY placeholder content**.
 
 ### Test it locally
