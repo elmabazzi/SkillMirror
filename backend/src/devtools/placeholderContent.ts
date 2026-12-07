@@ -10,7 +10,8 @@
 // - the S1–S3 titles: rules-and-flows §7
 // - which criteria the S2 rubric uses: rules-and-flows §5 (S2 column)
 // - S2's written deliverables (bug notes, PR description): docs/flow-1.md step 5
-// Everything else (summary, brief, level descriptors, starter link) is a visible placeholder.
+// Everything else (summary, brief, level descriptors) is a visible placeholder. The starter
+// link points at the real S2 starter ZIP that the website serves (content/s2-fix-it-in-production).
 
 /** Every placeholder text starts with this label, so it is obvious in every screen. */
 export const PLACEHOLDER = "PLACEHOLDER — not real content.";
@@ -60,8 +61,15 @@ export const s2RubricCodes = ["F-1", "HT-1", "A-1", "A-2", "J-1", "Q-1", "Q-2", 
 /** S2's written deliverables (docs/flow-1.md step 5: bug notes and a PR description). */
 export const s2RequiredDeliverables = ["bug_notes", "pr_description"];
 
-/** A reserved example domain (RFC 2606): it is clearly not a real starter repository. */
-export const PLACEHOLDER_STARTER_URL = "https://example.com/skillmirror-placeholder-starter";
+/**
+ * The download link of version 1: the real S2 starter ZIP, served by the website from
+ * frontend/public/starters/ (built by `content:pack-starter`). An outside link would
+ * send students away from the site instead of downloading anything.
+ */
+export { s2StarterUrl as PLACEHOLDER_STARTER_URL } from "../content/s2FixItInProduction";
+
+/** The link earlier seeds stored (a reserved example domain). `db:seed-dev` repairs it. */
+export const OLD_PLACEHOLDER_STARTER_URL = "https://example.com/skillmirror-placeholder-starter";
 
 export const s2Summary = `${PLACEHOLDER} Short overview of S2 "Fix It in Production". The real overview is still being written by the content team.`;
 

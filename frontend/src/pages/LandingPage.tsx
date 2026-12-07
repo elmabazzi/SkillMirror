@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
+import { Link } from "react-router";
+import { useAuth } from "../auth/AuthContext";
 import { ButtonLink } from "../components/ButtonLink";
+import { buttonClassName } from "../components/buttonClassName";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { Icon, type IconName } from "../components/Icon";
 import { ProductPreview } from "../components/ProductPreview";
 import { TaskIllustration } from "../components/TaskIllustration";
@@ -105,7 +109,27 @@ const promises: { title: string; text: string; icon: IconName; tone: Tone }[] = 
 // Stagger for scroll-reveal animations (ignored when motion is reduced).
 const delay = (index: number) => ({ "--reveal-delay": `${index * 80}ms` }) as CSSProperties;
 
+/** Signed out: create an account, or read on. Signed in: only read on. */
+function HeroActions() {
+  const { state } = useAuth();
+  const signedIn = state.status === "signed-in";
+  return (
+    <div className="hero__actions">
+      {!signedIn && (
+        <Link to="/sign-up" className={buttonClassName({})}>
+          Create an account
+        </Link>
+      )}
+      <ButtonLink href="#how-it-works" variant={signedIn ? "primary" : "secondary"}>
+        See how it works
+        <span aria-hidden="true">↓</span>
+      </ButtonLink>
+    </div>
+  );
+}
+
 export function LandingPage() {
+  usePageTitle(null);
   useReveal();
 
   return (
@@ -125,10 +149,7 @@ export function LandingPage() {
               Try realistic Junior Frontend Developer tasks, get honest feedback against clear
               criteria, and leave with three concrete next steps.
             </p>
-            <ButtonLink href="#how-it-works">
-              See how it works
-              <span aria-hidden="true">↓</span>
-            </ButtonLink>
+            <HeroActions />
           </div>
           <ProductPreview />
         </div>

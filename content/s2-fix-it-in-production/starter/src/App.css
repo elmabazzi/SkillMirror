@@ -1,0 +1,116 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1f2933;
+  background: #f7f7f2;
+}
+
+.header {
+  padding: 16px 24px;
+  background: #2f5d50;
+  color: #ffffff;
+}
+
+.header__logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.header__tagline {
+  color: #cfe3dc;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  padding: 24px;
+}
+
+.filters__title {
+  margin: 16px 0 8px;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e4e7dd;
+  cursor: pointer;
+}
+
+.chip--active {
+  background: #2f5d50;
+  color: #ffffff;
+}
+
+.filters__check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.filters__price,
+.search__input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #b8bdb0;
+  border-radius: 6px;
+  font: inherit;
+}
+
+*:focus {
+  outline: none;
+}
+
+.products__count {
+  margin: 16px 0;
+  color: #9aa39a;
+}
+
+.products__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.card__name {
+  font-weight: 700;
+}
+
+.card__price {
+  margin-top: 8px;
+}
+
+.card__stock {
+  margin-top: 8px;
+  color: #2f7d32;
+}
+
+.card__stock--out {
+  color: #b3261e;
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

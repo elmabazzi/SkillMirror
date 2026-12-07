@@ -1,8 +1,16 @@
 import type { AnchorHTMLAttributes } from "react";
+import { type ButtonStyle, buttonClassName } from "./buttonClassName";
 import "./ButtonLink.css";
 
-// A link styled as the primary button. Used for in-page navigation such as
-// "See how it works"; it never links to screens that are not built yet.
-export function ButtonLink({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a className={["button-link", className].filter(Boolean).join(" ")} {...props} />;
+type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonStyle, "variant">;
+
+// An in-page link styled as a button, such as "See how it works".
+// For links to other screens use react-router's <Link> with buttonClassName().
+export function ButtonLink({ className, variant, ...props }: ButtonLinkProps) {
+  return (
+    <a
+      className={buttonClassName({ variant, className: ["button-link", className].filter(Boolean).join(" ") })}
+      {...props}
+    />
+  );
 }

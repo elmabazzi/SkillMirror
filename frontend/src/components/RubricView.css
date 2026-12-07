@@ -1,0 +1,118 @@
+/* The rubric: one card per criterion; its four levels side by side on wide screens. */
+
+.rubric {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.rubric__scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}
+
+.rubric__scale li,
+.rubric__level dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Level numbers as rising steps of the brand colour: a neutral scale, not grades. */
+.rubric__badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  font: 700 0.875rem / 1 var(--font-heading);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.rubric__badge--2,
+.rubric__badge--3 {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.rubric__criteria {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rubric__criterion {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.rubric__name {
+  margin: 0;
+  color: var(--color-heading);
+  font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
+}
+
+.rubric__code {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: 700 0.875rem / 1.75rem var(--font-code);
+  vertical-align: 0.125rem;
+}
+
+.rubric__area {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}
+
+.rubric__levels {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+
+.rubric__level {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.rubric__level dt {
+  color: var(--color-text);
+  font: var(--text-label);
+  font-weight: 600;
+}
+
+.rubric__level dd {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--text-small);
+}
+
+@media (min-width: 64rem) {
+  .rubric__levels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

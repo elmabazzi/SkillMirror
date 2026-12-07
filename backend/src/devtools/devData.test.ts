@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import Database from "better-sqlite3";
+import { verifyPassword } from "better-auth/crypto";
 import { eq, sql } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import {
@@ -20,9 +21,10 @@ import {
 } from "../db/schema";
 import type { Db } from "../db/types";
 import { createTestDb, FakeModel } from "../test/helpers";
-import { createAccountWithPassword, startTestServer } from "../test/http";
-import { assertNotProduction, completeDevSnapshot, DevToolError, seedDevContent } from "./devData";
-import { PLACEHOLDER, s2RubricCodes, skillProfile } from "./placeholderContent";
+import { createAccountWithPassword, startTestServer, TEST_AUTH_SECRET } from "../test/http";
+import { s2StarterUrl } from "../content/s2FixItInProduction";
+import { assertNotProduction, completeDevSnapshot, DevToolError, repairPlaceholderStarterUrl, seedDevContent } from "./devData";
+import { OLD_PLACEHOLDER_STARTER_URL, PLACEHOLDER, s2RubricCodes, skillProfile } from "./placeholderContent";
 
 const PRODUCTION = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
 const DEV = {} as NodeJS.ProcessEnv;
@@ -78,10 +80,31 @@ describe("db:seed-dev (seedDevContent)", () => {
     const v = db.select().from(simulationVersions).get()!;
     assert.ok(v.summary.startsWith(PLACEHOLDER));
     assert.ok(v.brief.startsWith(PLACEHOLDER));
-    assert.match(v.starterUrl, /^https:\/\/example\.com\//);
+    // The download is the real starter ZIP the website serves, never an outside site.
+    assert.equal(v.starterUrl, s2StarterUrl);
     for (const { descriptors } of db.select({ descriptors: simulationVersionCriteria.levelDescriptors }).from(simulationVersionCriteria).all()) {
       for (const text of Object.values(descriptors)) assert.ok(text.startsWith(PLACEHOLDER), text);
     }
+  });
+
+  test("version 1's starter link is a ZIP the website actually serves", () => {
+    const db = createTestDb();
+    seedDevContent(db, DEV);
+    const v = db.select().from(simulationVersions).get()!;
+    assert.match(v.starterUrl, /^\/starters\/[a-z0-9-]+\.zip$/);
+    assert.ok(existsSync(path.resolve(import.meta.dirname, "../../../frontend/public", `.${v.starterUrl}`)), v.starterUrl);
+  });
+
+  test("repairs the old example.com starter link of earlier seeds, and nothing else", () => {
+    const db = createTestDb();
+    seedDevContent(db, DEV);
+    const v = db.select().from(simulationVersions).get()!;
+    db.update(simulationVersions).set({ starterUrl: OLD_PLACEHOLDER_STARTER_URL }).where(eq(simulationVersions.id, v.id)).run();
+    assert.equal(repairPlaceholderStarterUrl(db, DEV), 1);
+    const repaired = db.select().from(simulationVersions).get()!;
+    assert.deepEqual(repaired, { ...v, starterUrl: s2StarterUrl });
+    assert.equal(repairPlaceholderStarterUrl(db, DEV), 0);
+    assert.throws(() => repairPlaceholderStarterUrl(db, PRODUCTION), DevToolError);
   });
 
   test("is idempotent: a second run changes nothing", () => {
@@ -243,18 +266,20 @@ describe("command-line scripts (real database file)", () => {
   });
   after(() => rmSync(dir, { recursive: true, force: true }));
 
+  // Explicit TEST-ONLY values: variables already set win over a developer's backend/.env.
+  const SCRIPT_PASSWORD = "TEST-ONLY-script-password";
   const run = (script: string, args: string[] = [], env: Record<string, string> = {}) => {
     const { NODE_ENV: _ignored, ...base } = process.env;
     const result = spawnSync(process.execPath, [tsxCli, script, ...args], {
       cwd: backendDir,
-      env: { ...base, DATABASE_PATH: dbFile, ...env },
+      env: { ...base, DATABASE_PATH: dbFile, BETTER_AUTH_SECRET: TEST_AUTH_SECRET, DEV_ACCOUNT_PASSWORD: SCRIPT_PASSWORD, ...env },
       encoding: "utf8",
       timeout: 60_000,
     });
     return { code: result.status, out: `${result.stdout}${result.stderr}` };
   };
-  const query = <T>(sqlText: string) => {
-    const db = new Database(dbFile, { readonly: true });
+  const query = <T>(sqlText: string, file = dbFile) => {
+    const db = new Database(file, { readonly: true });
     try {
       return db.prepare(sqlText).get() as T;
     } finally {
@@ -271,14 +296,91 @@ describe("command-line scripts (real database file)", () => {
     assert.equal(existsSync(dbFile), false);
   });
 
-  test("seed-dev migrates a new database, seeds it, and changes nothing the second time", () => {
+  test("seed-dev migrates a new database, seeds content and the three accounts, and changes nothing the second time", () => {
     const first = run("scripts/seed-dev.ts");
     assert.equal(first.code, 0, first.out);
     assert.match(first.out, /Placeholder content created/);
+    for (const email of ["student@skillmirror.test", "author@skillmirror.test", "admin@skillmirror.test"]) {
+      assert.match(first.out, new RegExp(`created\\s+${email.replaceAll(".", "\\.")}`));
+    }
+    assert.ok(!first.out.includes(SCRIPT_PASSWORD), "the password is never printed");
     const second = run("scripts/seed-dev.ts");
     assert.equal(second.code, 0, second.out);
     assert.match(second.out, /already exists\. Nothing was changed/);
-    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM simulation_versions").n, 1);
+    assert.equal((second.out.match(/unchanged\s+\S+@skillmirror\.test/g) ?? []).length, 3);
+    // Placeholder version 1 (published) and the real S2 content as a draft: the seed never publishes it (BR-13).
+    assert.equal(query<{ v: string }>("SELECT group_concat(version_number || ':' || status, ',') AS v FROM (SELECT * FROM simulation_versions ORDER BY id)").v, "1:published,2:draft");
+    assert.match(first.out, /S2 version 2 .* is a draft\. An administrator approves it with/);
+    assert.deepEqual(
+      query<{ roles: string }>("SELECT group_concat(role, ',') AS roles FROM (SELECT role FROM users ORDER BY id)"),
+      { roles: "student,content_author,administrator" },
+    );
+  });
+
+  test("seed-dev --no-accounts seeds the content only", () => {
+    const file = path.join(dir, "no-accounts.db");
+    const res = run("scripts/seed-dev.ts", ["--no-accounts"], { DATABASE_PATH: file, DEV_ACCOUNT_PASSWORD: "" });
+    assert.equal(res.code, 0, res.out);
+    assert.match(res.out, /Development accounts skipped/);
+    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM users", file).n, 0);
+    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM simulation_versions WHERE status = 'draft'", file).n, 1);
+  });
+
+  test("seed-dev without DEV_ACCOUNT_PASSWORD: content seeded, no accounts, instructions, exit code 1", () => {
+    const file = path.join(dir, "no-password.db");
+    const res = run("scripts/seed-dev.ts", [], { DATABASE_PATH: file, DEV_ACCOUNT_PASSWORD: "" });
+    assert.equal(res.code, 1, res.out);
+    assert.match(res.out, /DEV_ACCOUNT_PASSWORD is not set/);
+    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM users", file).n, 0);
+    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM simulation_versions WHERE status = 'draft'", file).n, 1);
+  });
+
+  test("content:s2 publishes the draft only with an administrator's approval, retiring version 1", () => {
+    // Uses the database seeded by the first test (three accounts, version 2 as a draft).
+    const byStudent = run("scripts/s2-content.ts", ["publish", "--approver", "student@skillmirror.test"]);
+    assert.equal(byStudent.code, 1, byStudent.out);
+    assert.match(byStudent.out, /Only an active administrator/);
+    const noApprover = run("scripts/s2-content.ts", ["publish"]);
+    assert.equal(noApprover.code, 1);
+    assert.match(noApprover.out, /needs --approver/);
+
+    const ok = run("scripts/s2-content.ts", ["publish", "--approver", "admin@skillmirror.test"]);
+    assert.equal(ok.code, 0, ok.out);
+    assert.match(ok.out, /Published S2 version 2, approved by admin@skillmirror\.test\. The previously published version is now retired\./);
+    assert.equal(query<{ v: string }>("SELECT group_concat(version_number || ':' || status, ',') AS v FROM (SELECT * FROM simulation_versions ORDER BY id)").v, "1:retired,2:published");
+    assert.equal(
+      query<{ ok: number }>("SELECT count(*) AS ok FROM simulation_versions v JOIN users u ON u.id = v.approved_by WHERE v.version_number = 2 AND u.role = 'administrator'").ok,
+      1,
+    );
+    const status = run("scripts/s2-content.ts", ["status"]);
+    assert.match(status.out, /S2 version 2: published \(current content file/);
+    assert.equal(run("scripts/seed-dev.ts").code, 0, "the seed stays idempotent after publishing");
+    assert.equal(query<{ n: number }>("SELECT count(*) AS n FROM simulation_versions").n, 2);
+  });
+
+  test("seed-dev rejects unknown options", () => {
+    const res = run("scripts/seed-dev.ts", ["--make-admin"], { DATABASE_PATH: path.join(dir, "unknown.db") });
+    assert.equal(res.code, 1);
+    assert.match(res.out, /--no-accounts, --reset-dev-passwords/);
+    assert.equal(existsSync(path.join(dir, "unknown.db")), false);
+  });
+
+  test("seed-dev warns about a changed password and --reset-dev-passwords updates it", async () => {
+    const file = path.join(dir, "reset.db");
+    assert.equal(run("scripts/seed-dev.ts", [], { DATABASE_PATH: file }).code, 0);
+    const newPassword = "TEST-ONLY-changed-password";
+    const warned = run("scripts/seed-dev.ts", [], { DATABASE_PATH: file, DEV_ACCOUNT_PASSWORD: newPassword });
+    assert.equal(warned.code, 0, warned.out);
+    assert.equal((warned.out.match(/password differs from DEV_ACCOUNT_PASSWORD/g) ?? []).length, 3);
+    const reset = run("scripts/seed-dev.ts", ["--reset-dev-passwords"], { DATABASE_PATH: file, DEV_ACCOUNT_PASSWORD: newPassword });
+    assert.equal(reset.code, 0, reset.out);
+    assert.equal((reset.out.match(/password reset/g) ?? []).length, 3);
+    assert.ok(!reset.out.includes(newPassword));
+    const hash = query<{ password: string }>(
+      "SELECT a.password FROM accounts a JOIN users u ON u.id = a.user_id WHERE u.email = 'author@skillmirror.test'",
+      file,
+    ).password;
+    assert.equal(await verifyPassword({ hash, password: newPassword }), true);
   });
 
   test("complete-snapshot: clear error for an unknown email, then works (positional or --email) and is repeatable", () => {

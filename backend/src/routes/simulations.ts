@@ -7,7 +7,7 @@ import type { Db } from "../db/types";
 import { ApiError } from "../http/errors";
 import { attemptCounts, listAttempts } from "../services/attempts";
 import type { EvaluationRunner } from "../services/evaluationRunner";
-import { getOverview, getReadableVersion, getRubric, getSimulation, listSimulations, notFound, versionDetails } from "../services/simulations";
+import { getOverview, getReadableVersion, getRubric, getSimulation, listSimulations, listVersions, notFound, versionDetails } from "../services/simulations";
 import { createSubmission, type SubmissionDeps } from "../services/submissions";
 import { idParam } from "./params";
 
@@ -18,6 +18,7 @@ export function createSimulationsRouter(db: Db, runner: EvaluationRunner, deps: 
   const router = Router();
   const readers = requireRole(roleGroups.studentOrStaff);
   const studentOnly = requireRole(roleGroups.student);
+  const staffOnly = requireRole(roleGroups.staff);
 
   router.get("/api/simulations", readers, (_req, res) => {
     res.json({ status: "ok", simulations: listSimulations(db) });
@@ -25,6 +26,12 @@ export function createSimulationsRouter(db: Db, runner: EvaluationRunner, deps: 
 
   router.get("/api/simulations/:simulationId", readers, (req, res) => {
     res.json({ status: "ok", simulation: getOverview(db, idParam(req, "simulationId")) });
+  });
+
+  // Test mode: content authors and administrators list every version (drafts included) to
+  // preview them with the two endpoints below. Students get 403 (they only see published versions).
+  router.get("/api/simulations/:simulationId/versions", staffOnly, (req, res) => {
+    res.json({ status: "ok", versions: listVersions(db, idParam(req, "simulationId")) });
   });
 
   router.get("/api/simulations/:simulationId/versions/:versionId", readers, (req, res) => {

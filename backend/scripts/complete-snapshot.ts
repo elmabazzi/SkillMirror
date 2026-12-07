@@ -26,8 +26,15 @@ if (!email.trim()) {
   process.exit(1);
 }
 
-const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
 const { config } = await import("../src/config");
+// Loading the config reads backend/.env: check again before the database file is opened.
+try {
+  assertNotProduction();
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}
+const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
 const { db, sqlite } = await import("../src/db/client");
 const { completeDevSnapshot } = await import("../src/devtools/devData");
 

@@ -266,8 +266,7 @@
 }
 
 .tok-comment {
-  color: var(--sm-line);
-  font-style: italic;
+  color: var(--sm-line); /* upright: no italic fonts are loaded (brand book §6) */
 }
 
 .tok-key {

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { PLACEHOLDER_FEEDBACK_LABEL } from "../ai/placeholderLabel";
 import { parseFeedbackComment, rubricLevels, submissionLimits } from "../ai/submissionFeedback";
 import {
   feedbackItems,
@@ -327,10 +328,16 @@ export function getFeedback(db: Db, userId: number, submissionId: number) {
   const used = db.select({ n: count() }).from(submissions).where(and(eq(submissions.userId, userId), eq(submissions.simulationId, s.simulationId))).get()!.n;
   const { attemptsUsed, attemptsRemaining } = attemptCounts(used);
 
+  // Development-only placeholder feedback carries its label on every text (validated before
+  // saving, ai/submissionFeedback.ts checkPlaceholderLabel), so screens can show a banner.
+  const placeholder = rows.length > 0 && rows.every((r) => r.comment.startsWith(PLACEHOLDER_FEEDBACK_LABEL));
+
   // Deliberately no total, average, percentage or verdict (BR-4).
   return {
     submissionId: s.id,
     label: FEEDBACK_LABEL,
+    placeholder,
+    placeholderLabel: placeholder ? PLACEHOLDER_FEEDBACK_LABEL : null,
     items: rows.map((r) => {
       const { evidence, tryThis } = parseFeedbackComment(r.comment);
       return {

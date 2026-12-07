@@ -35,7 +35,8 @@
 
 .site-footer__name {
   color: var(--sm-mist);
-  font: 700 1.25rem / 1.75rem var(--font-heading);
+  font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
 }
 
 .site-footer__promise {

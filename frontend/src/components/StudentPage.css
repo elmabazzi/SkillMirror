@@ -1,0 +1,129 @@
+/*
+ * Student screens: an Ink band (always dark, like the sign-in panel), then the content
+ * on Mist. Colours on Ink: Mist 16.03:1, Line 13.3:1, Teal 5.48:1, Amber 8.61:1.
+ */
+
+.student-page {
+  display: grid;
+  background: var(--color-bg);
+}
+
+.student-page:focus {
+  outline: none;
+}
+
+.student-band {
+  --band-text: var(--sm-mist);
+  --band-muted: var(--sm-line);
+  --color-focus: var(--sm-spark-amber);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--space-10) var(--gutter) var(--space-12);
+  background: var(--sm-ink);
+  color: var(--band-text);
+}
+
+/* The logo's mirror line, in the journey gradient. */
+.student-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--gradient-journey);
+}
+
+.student-band__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40rem 26rem at 0% 0%, var(--sm-indigo-a55), transparent 70%),
+    radial-gradient(30rem 22rem at 100% 100%, var(--sm-teal-a18), transparent 70%),
+    radial-gradient(24rem 16rem at 80% 20%, var(--sm-amber-a14), transparent 70%),
+    radial-gradient(var(--sm-line-a14) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+
+.student-band__inner {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+.student-band__eyebrow {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--sm-line-a14);
+  border-radius: var(--radius-full);
+  background: var(--sm-ink);
+  color: var(--sm-reflection-teal); /* 5.48:1 on Ink */
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.student-band__eyebrow-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sm-spark-amber);
+  box-shadow: 0 0 0 4px var(--sm-amber-a20);
+}
+
+.student-band__title {
+  margin: 0;
+  max-width: 22ch;
+  color: var(--band-text);
+  font: var(--text-display-phone);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.student-band__lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--band-muted);
+  font: var(--text-lead);
+}
+
+.student-band a {
+  color: var(--band-text);
+}
+
+.student-page__body {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter) var(--space-16);
+}
+
+@media (min-width: 48rem) {
+  .student-band {
+    padding-top: var(--space-16);
+    padding-bottom: var(--space-16);
+  }
+
+  .student-band__title {
+    font: var(--text-display-split);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .student-page__body {
+    padding-top: var(--space-10);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .student-band__inner {
+    animation: page-enter var(--duration-slow) var(--ease-out) backwards;
+  }
+}

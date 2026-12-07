@@ -1,0 +1,13 @@
+.page-status {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+  padding: var(--space-16) var(--gutter);
+}
+
+.page-status__text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}

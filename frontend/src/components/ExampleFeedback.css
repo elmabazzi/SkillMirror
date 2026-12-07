@@ -1,0 +1,168 @@
+/* Lives in the always-dark brand panel. The cards use the normal surface colours,
+   so they are white in light mode and Deep Indigo in dark mode, like the landing preview. */
+
+.example-feedback {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.example-feedback__stack {
+  position: relative;
+  max-width: 26rem;
+  padding-top: var(--space-16); /* room for the rubric card's label and chips above */
+}
+
+.example-feedback__rubric,
+.example-feedback__card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* The rubric card sits behind, offset up and to the right: depth, as on the landing page. */
+.example-feedback__rubric {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--space-6));
+  left: var(--space-10);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-12);
+  opacity: 0.9;
+}
+
+.example-feedback__label {
+  color: var(--color-text-muted);
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.example-feedback__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.example-feedback__chips li {
+  padding: 0 0.375rem;
+  border: 1px solid var(--color-accent-graphic);
+  border-radius: var(--radius-sm);
+  background: var(--tint-teal);
+  color: var(--color-text);
+  font: var(--text-code);
+}
+
+.example-feedback__card {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--color-level-developing);
+  box-shadow: var(--shadow-float);
+  font: var(--text-small);
+}
+
+.example-feedback__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.example-feedback__badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-highlight);
+  color: var(--color-on-highlight); /* Ink on Amber, 8.61:1 */
+  font-weight: 700;
+}
+
+.example-feedback__context {
+  color: var(--color-text-muted);
+}
+
+.example-feedback__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-heading);
+  font: 700 1rem / 1.5rem var(--font-heading);
+  letter-spacing: var(--tracking-h3);
+}
+
+.example-feedback__level-icon {
+  color: var(--color-level-developing);
+}
+
+/* Three segments, as in the landing preview: one filled = Developing. The title says it in words. */
+.example-feedback__meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  max-width: 12rem;
+}
+
+.example-feedback__meter span {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-level-empty);
+}
+
+.example-feedback__meter .is-filled {
+  background: var(--color-level-developing);
+}
+
+.example-feedback__try code {
+  font: var(--text-code);
+}
+
+.example-feedback__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.example-feedback__note svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-accent-text);
+}
+
+.example-feedback__caption {
+  max-width: 30rem;
+  color: var(--sm-line); /* on Ink */
+  font: var(--text-small);
+}
+
+/* One-time entrance: the rubric card fades in behind, then the example card rises
+   in on top of it. Nothing loops. */
+@media (prefers-reduced-motion: no-preference) {
+  .example-feedback__rubric {
+    animation: ef-fade var(--duration-base) ease 100ms backwards;
+  }
+
+  .example-feedback__card {
+    animation: ef-arrive var(--duration-slow) var(--ease-out) 200ms backwards;
+  }
+}
+
+@keyframes ef-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-distance));
+  }
+}
+
+@keyframes ef-fade {
+  from {
+    opacity: 0;
+  }
+}

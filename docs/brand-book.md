@@ -212,30 +212,48 @@ Background `#161A2E` (Ink), surface `#1F2766` (Deep Indigo), text `#F5F7FB` (Mis
 
 ## 6. Typography
 
-**Brand fonts: Manrope and Inter.** Both are free on Google Fonts and support **Latin with Albanian characters (ë, ç)** and **Macedonian Cyrillic (ѓ, ќ, ѕ, љ, њ, џ)**. Check these glyphs in the product's rendered pages during development.
+**Brand fonts: Manrope and Inter.** Both are free (SIL Open Font License) and support **Latin with Albanian characters (ë, ç)** and **Macedonian Cyrillic (ѓ, ќ, ѕ, љ, њ, џ)**. Check these glyphs in the product's rendered pages during development.
+
+**Manrope gives SkillMirror its voice; Inter makes it easy to read.** Manrope is used heavy (800) and set slightly tight at large sizes, which is where its geometric character shows. Everything people read or operate — body text, form labels, buttons, hints — is Inter.
 
 | Use | Typeface | Weights | Why |
 |---|---|---|---|
-| **Headings, display & wordmark** | **Manrope** | 600, 700, 800 | Modern geometric sans; confident but friendly; Cyrillic support |
-| **Body & UI** | **Inter** | 400, 500, 600 | Highly legible on screens; extensive language support |
+| **Display, headings, eyebrows & wordmark** | **Manrope** | 700, 800 | Modern geometric sans; confident but friendly; Cyrillic support |
+| **Body text, labels, buttons & UI** | **Inter** | 400, 500, 600 (700 for small badges) | Highly legible on screens; extensive language support |
 
-**Optional, for code samples only:** **JetBrains Mono** (400, 600) for code in simulation briefs and feedback snippets. It is not a brand font and is never used for headings or body text.
+**Optional, for code only:** **JetBrains Mono** (400, 600) for code in simulation briefs, feedback snippets, rubric codes and illustrations. It is not a brand font and is never used for headings or body text.
 
-**Fallback stack:** `Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`
+**No italics.** The product loads no italic fonts. Emphasise with weight or colour instead; never set text in italic (browsers would fake it by slanting the letters).
+
+**Fallback stack:** `Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`. The website also uses copies of Arial resized to match Manrope and Inter, so text barely moves when the brand fonts arrive.
 
 ### Type scale (web, base 16 px)
 
-| Style | Font | Size / line height | Weight |
-|---|---|---|---|
-| Display | Manrope | 40 / 48 px | 800 |
-| H1 | Manrope | 32 / 40 px | 700 |
-| H2 | Manrope | 24 / 32 px | 700 |
-| H3 | Manrope | 20 / 28 px | 600 |
-| Body | Inter | 16 / 24 px | 400 |
-| Small / caption | Inter | 14 / 20 px | 400 |
-| Code | JetBrains Mono | 14 / 22 px | 400 |
+| Style | Font | Size / line height | Weight | Letter spacing | Used for |
+|---|---|---|---|---|---|
+| Display | Manrope | 56 / 62 px · 44 / 50 px in half-width panels · 30 / 36 px on phones | 800 | −0.025em | Landing hero, sign-in and sign-up tagline, closing statement |
+| H1 | Manrope | 36 / 42 px · 30 / 36 px on phones | 800 | −0.02em | Page titles and main section titles |
+| H2 | Manrope | 28 / 34 px | 700 | −0.015em | Section headings |
+| H3 | Manrope | 20 / 28 px | 700 | −0.01em | Sub-sections, card titles, the footer wordmark |
+| Eyebrow | Manrope | 14 / 20 px, capitals | 700 | +0.1em | Short labels above headings, card labels |
+| Lead | Inter | 18 / 28 px | 400 | — | Subtitles and introductions under a heading |
+| Body | Inter | 16 / 24 px | 400 | — | Running text, form input text |
+| Label | Inter | 15 / 22 px | 600 | — | Form labels |
+| Button | Inter | 16 / 24 px (14 / 20 px for small buttons) | 600 | +0.005em | Buttons and button-style links |
+| Small / caption | Inter | 14 / 20 px | 400 | — | Hints, captions, notes |
+| Code | JetBrains Mono | 14 / 22 px | 400 | — | Code and rubric criterion codes |
 
-Body text must never be smaller than 14 px. Lines should be kept to about 60–80 characters.
+Body text must never be smaller than 14 px. Lines should be kept to about 60–80 characters. Large headings use `text-wrap: balance` so their lines are of similar length.
+
+**Telling characters apart.** In email and password fields, Inter's alternative letter shapes are switched on (OpenType `cv05`, `cv08`, `zero`: an `l` with a tail, a capital `I` with serifs, a slashed zero), so `Il1` and `O0` can't be confused.
+
+### Loading the fonts (website)
+
+- **Self-hosted, no third-party font service.** The fonts are served from SkillMirror's own website, so a visitor's browser contacts no one else (such as Google) to show text. This matches our privacy promise.
+- **Variable WOFF2 files**, one file per font and character set covering all the weights above: Manrope 600–800, Inter 400–700, JetBrains Mono 400–700.
+- **Latin and Cyrillic are separate files.** The Cyrillic files download only when a page shows Cyrillic text. Macedonian pages must set `lang="mk"` so the correct Macedonian letter forms are used.
+- **Licences:** the OFL licence of each font is kept next to the files and inside them.
+- The file list, sources and build steps are in `frontend/src/assets/fonts/README.md`.
 
 ---
 
@@ -333,6 +351,7 @@ All approved brand assets are stored in [`docs/brand/`](brand/). The full list i
 | Final logo artwork (SVG, light and dark) | ✅ Delivered in `docs/brand/logo/` |
 | Core palette: Indigo, Teal, Amber | ✅ Approved (21 Nov 2026) |
 | Typography: Manrope + Inter (JetBrains Mono optional for code) | ✅ Approved (21 Nov 2026) |
+| Typography system v2: heavier Manrope headings, expanded type scale, self-hosted fonts | ✅ Approved (6 Dec 2026) |
 | Tone of voice: Honest, Encouraging, Clear | ✅ Approved (21 Nov 2026) |
 | Brand voice examples (sounds like us / doesn't) | ✅ Approved (21 Nov 2026) |
 | Domain and Instagram availability check | ✅ Checked 21 Nov 2026 (see section 1). `.com` and `@skillmirror` taken; `.dev` appears available |

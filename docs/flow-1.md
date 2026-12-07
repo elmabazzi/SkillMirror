@@ -227,3 +227,29 @@ Alternatively, the student can return to revise their work if attempts remain, o
 The flow is complete when a student can sign in, access S2 after completing the career snapshot, read the task and rubric, submit valid work, receive rubric-based AI feedback, and report feedback or choose to revise.
 
 The system must prevent unauthorised access, enforce the three-attempt limit, and ensure that students cannot access another student's data.
+
+## 7. Implementation (Weekend 3)
+
+The flow is implemented end to end. Screens (frontend routes) and the steps above:
+
+| Step | Screen | Route |
+|---|---|---|
+| 1 | Sign-in | `/sign-in` (students then go to `/dashboard`) |
+| 2 | Career snapshot, when missing (BR-1) | `/snapshot` (`GET /api/snapshots/questions`, `POST /api/snapshots`) |
+| 2 | Dashboard | `/dashboard` |
+| 3–4 | Simulation overview, brief, rubric and starter download | `/simulations/:simulationId` |
+| 5–6 | Submission form; validation errors are shown on the form, and a rejected submission uses no attempt | `/simulations/:simulationId/submit` |
+| 7 | Evaluation status (asks the API again while evaluating) | `/submissions/:submissionId` |
+| 8–9 | Feedback, reporting, "Submit another attempt" | `/submissions/:submissionId/feedback` |
+
+Endpoints added during implementation, beyond those listed in the steps:
+
+- `POST /api/submissions/:submissionId/evaluate`: retries a failed evaluation of the student's own submission (step 7). It never creates a submission or uses another attempt.
+- `GET /api/simulations/:simulationId/versions`: content authors and administrators only (students get 403). It lists every version for the read-only test mode (`/test-mode`, and `/simulations/:simulationId?version=<id>`), which has no submission controls.
+
+Scope notes:
+
+- Summary viewers have no part in this flow; the readiness summary and sharing are not built yet.
+- Reported feedback items are stored as review requests (`reviews` table). There is no reviewer screen yet.
+- "Continue to the next simulation": S1 and S3 have no published content yet, so the dashboard shows them as "not available yet".
+- Real AI feedback needs OpenAI credits. Local demos use the development-only placeholder evaluator (`AI_EVALUATOR=dev-placeholder`, see the README), which the API refuses in production.

@@ -1,0 +1,291 @@
+/*
+ * "The Mirror": sign-in and sign-up.
+ * The brand panel is dark in both colour schemes (like the landing page's "Three tasks"
+ * section), so it sets its own colours here instead of following light/dark mode.
+ */
+
+.auth-shell {
+  display: grid;
+  background: var(--color-bg);
+}
+
+.auth-shell:focus {
+  outline: none;
+}
+
+/* ---- Brand panel (Ink) ------------------------------------------------------ */
+
+.auth-stage {
+  /* Local colour roles for the always-dark panel. Contrast on Ink: Mist 16.03:1,
+     Line 13.3:1, Teal 5.48:1, Amber 8.61:1. */
+  --stage-text: var(--sm-mist);
+  --stage-muted: var(--sm-line);
+  --color-focus: var(--sm-spark-amber);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--gutter) var(--space-6);
+  overflow: hidden;
+  background: var(--sm-ink);
+  color: var(--stage-text);
+}
+
+/* The logo's mirror line, in the journey gradient: under the band on phones,
+   down the right edge of the panel on wide screens. */
+.auth-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--gradient-journey);
+}
+
+/* Glows and the dot grid of the landing page's dark section. */
+.auth-stage__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40rem 26rem at 0% 0%, var(--sm-indigo-a55), transparent 70%),
+    radial-gradient(30rem 22rem at 100% 100%, var(--sm-teal-a18), transparent 70%),
+    radial-gradient(24rem 16rem at 85% 35%, var(--sm-amber-a14), transparent 70%),
+    radial-gradient(var(--sm-line-a14) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+
+.auth-stage__home {
+  justify-self: start;
+  border-radius: var(--radius-sm);
+}
+
+.auth-stage__body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.auth-stage__eyebrow {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--sm-line-a14);
+  border-radius: var(--radius-full);
+  background: var(--sm-ink);
+  color: var(--sm-reflection-teal); /* 5.48:1 on Ink */
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.auth-stage__eyebrow-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sm-spark-amber);
+  box-shadow: 0 0 0 4px var(--sm-amber-a20);
+}
+
+.auth-stage__tagline {
+  max-width: 18ch;
+  color: var(--stage-text);
+  font: var(--text-display-phone);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+/* Mist to Teal: the "reflection" end of the journey gradient, readable on Ink.
+   Always starts a new line (as in the landing hero); fit-content keeps the gradient
+   as wide as the words, not the panel. */
+.auth-stage__tagline-accent {
+  display: block;
+  width: fit-content;
+  background: linear-gradient(90deg, var(--sm-mist), var(--sm-reflection-teal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .auth-stage__tagline-accent {
+    color: CanvasText;
+    background: none;
+  }
+}
+
+/* Phones: a compact band. The eyebrow and the large visual are kept for wide screens. */
+.auth-stage__eyebrow,
+.auth-stage__visual,
+.auth-stage__footer {
+  display: none;
+}
+
+/* ---- Form panel (Mist) ------------------------------------------------------ */
+
+.auth-panel {
+  display: grid;
+  padding: var(--space-6) var(--gutter) var(--space-10);
+}
+
+.auth-panel__inner {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.auth-panel__header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The short gradient bar that sits above every section heading on the landing page. */
+.auth-panel__accent {
+  width: 2.5rem;
+  height: 4px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--gradient-journey);
+}
+
+.auth-panel__lead {
+  color: var(--color-text-muted);
+  font: var(--text-lead);
+}
+
+.auth-panel__switch {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.auth-panel__switch a {
+  font-weight: 600;
+}
+
+.auth-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.auth-form__checks {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---- Entrance --------------------------------------------------------------- */
+
+/* Each page fades in and rises a little when it opens, including when switching
+   between sign-in and sign-up (each is a new page). Only opacity and transform move,
+   the form works at once, and "backwards" drops the transform when the animation
+   ends, so nothing stays shifted. The logo doesn't move: it anchors the change. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-stage__body,
+  .auth-panel__inner {
+    animation: page-enter var(--duration-slow) var(--ease-out) backwards;
+  }
+
+  /* The form a beat later than the brand panel: one gentle sweep, not two at once. */
+  .auth-panel__inner {
+    animation-delay: 40ms;
+  }
+}
+
+/* The page-enter keyframes are shared with the student pages (global.css). */
+
+/* ---- Tablet: roomier band, eyebrow back ------------------------------------- */
+
+@media (min-width: 36rem) {
+  .auth-stage {
+    padding: var(--space-6) var(--gutter) var(--space-8);
+  }
+
+  .auth-stage__eyebrow {
+    display: inline-flex;
+  }
+
+  .auth-stage__tagline {
+    font: var(--text-display-split);
+  }
+
+  .auth-panel {
+    padding-top: var(--space-8);
+  }
+}
+
+/* ---- Wide screens: full-height split ---------------------------------------- */
+
+@media (min-width: 56rem) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    min-height: 100vh;
+  }
+
+  .auth-stage {
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    min-height: 100vh;
+    padding: var(--space-6) clamp(var(--space-8), 4vw, var(--space-16));
+  }
+
+  .auth-stage::after {
+    top: 0;
+    left: auto;
+    width: 3px;
+    height: auto;
+    background: linear-gradient(180deg, var(--sm-mirror-indigo), var(--sm-reflection-teal), var(--sm-spark-amber));
+  }
+
+  .auth-stage__body {
+    align-content: center;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: 30rem;
+    padding: var(--space-6) 0;
+  }
+
+  .auth-stage__visual,
+  .auth-stage__footer {
+    display: block;
+  }
+
+  .auth-stage__visual {
+    margin-top: var(--space-2);
+  }
+
+  .auth-panel {
+    align-items: center;
+    padding: var(--space-8) clamp(var(--space-8), 5vw, var(--space-16));
+  }
+}
+
+/* ---- Wide but short screens (most laptops): everything above the fold ------- */
+
+@media (min-width: 56rem) and (max-height: 52rem) {
+  .auth-stage__body {
+    gap: var(--space-3);
+    padding: var(--space-4) 0;
+  }
+
+  /* H1 size with the display weight and spacing: keeps the page above the fold. */
+  .auth-stage__tagline {
+    font: var(--text-h1);
+  }
+
+  .auth-stage__visual {
+    margin-top: 0;
+  }
+
+  .auth-panel {
+    padding-block: var(--space-6);
+  }
+}

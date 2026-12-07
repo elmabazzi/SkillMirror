@@ -1,0 +1,102 @@
+/* Lives in the always-dark brand panel (AuthShell.css). */
+
+.reflected-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.reflected-steps__art {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+}
+
+/* Short laptop screens: a smaller staircase keeps the sign-up page above the fold. */
+@media (min-width: 56rem) and (max-height: 52rem) {
+  .reflected-steps__art {
+    max-width: 21rem;
+  }
+}
+
+.reflected-steps__art svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.reflected-steps__next {
+  position: absolute;
+  color: var(--sm-spark-amber); /* 8.61:1 on Ink */
+  font: 600 0.875rem / 1.25rem var(--font-body);
+  white-space: nowrap;
+}
+
+.reflected-steps__labels {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0;
+  list-style: none;
+  color: var(--sm-line); /* 13:1 on Ink, also over the faint reflection */
+  font: 600 0.875rem / 1.25rem var(--font-body);
+  text-align: center;
+}
+
+.reflected-steps__labels li {
+  white-space: nowrap;
+}
+
+.reflected-steps__caption {
+  max-width: 30rem;
+  color: var(--sm-line);
+  font: var(--text-small);
+}
+
+/* A one-time entrance: the steps rise in turn (each 300 ms, 70 ms apart), then the
+   amber block arrives and its label fades in. About 0.8 s in all. Nothing moves when
+   reduced motion is requested, and nothing loops. */
+@media (prefers-reduced-motion: no-preference) {
+  .reflected-steps__step,
+  .reflected-steps__reflection {
+    transform-box: fill-box;
+    animation: rs-rise 300ms var(--ease-out) backwards;
+    animation-delay: calc(120ms + var(--i) * 70ms);
+  }
+
+  .reflected-steps__step {
+    transform-origin: bottom;
+  }
+
+  .reflected-steps__reflection {
+    transform-origin: top;
+  }
+
+  .reflected-steps__block {
+    transform-box: fill-box;
+    animation: rs-arrive var(--duration-base) var(--ease-out) 520ms backwards;
+  }
+
+  .reflected-steps__next {
+    animation: rs-fade var(--duration-base) ease 640ms backwards;
+  }
+}
+
+@keyframes rs-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes rs-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes rs-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,31 @@
+.error-summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 2px solid var(--color-error);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+}
+
+.error-summary__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-error);
+  font: 700 1rem / 1.5rem var(--font-heading);
+}
+
+.error-summary__message {
+  color: var(--color-text);
+}
+
+.error-summary__list {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+}
+
+.error-summary__list a {
+  color: var(--color-link);
+  font-weight: 600;
+}

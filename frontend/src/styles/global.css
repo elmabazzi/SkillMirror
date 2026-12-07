@@ -29,15 +29,35 @@ h3 {
 }
 
 h1 {
-  font: var(--text-h1);
+  font: var(--text-h1-phone);
+  letter-spacing: var(--tracking-h1);
 }
 
 h2 {
   font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
 }
 
 h3 {
   font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
+}
+
+@media (min-width: 36rem) {
+  h1 {
+    font: var(--text-h1);
+  }
+}
+
+/* Header, page, footer: the page grows so the footer stays at the bottom of short screens. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#root > main {
+  flex: 1 0 auto;
 }
 
 p,
@@ -67,6 +87,12 @@ a {
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+/* <main> receives focus only programmatically (skip link, moving to another screen),
+   so it is not an interactive element and needs no focus ring. */
+main[tabindex="-1"]:focus {
+  outline: none;
 }
 
 /* Anchor targets stop below the top edge instead of touching it. */
@@ -107,4 +133,14 @@ a {
 
 .skip-link:focus-visible {
   top: var(--space-4);
+}
+
+/* Page entrance (sign-in, sign-up and the student pages): fade in and rise a little.
+   Used only inside prefers-reduced-motion: no-preference, with fill mode "backwards",
+   so nothing stays shifted once it ends. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-distance));
+  }
 }

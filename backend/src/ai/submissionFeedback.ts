@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { LevelDescriptors } from "../db/schema";
 import { AiError } from "./errors";
 import { findVerdictViolations, sharedRules } from "./guardrails";
+import { PLACEHOLDER_FEEDBACK_LABEL } from "./placeholderLabel";
 import type { StructuredModel } from "./model";
 
 // Per-submission feedback (Journey 2): one level, evidence and suggestion for each
@@ -212,6 +213,18 @@ export function checkFeedback(rubricCodes: string[], items: CriterionFeedback[] 
 }
 
 /**
+ * The placeholder label must be on every text of the development-only evaluator and on no
+ * text of a real model, so feedback responses can tell them apart reliably.
+ */
+export function checkPlaceholderLabel(model: Pick<StructuredModel, "isPlaceholder">, items: { evidence: string; suggestion: string }[]): string[] {
+  const texts = items.flatMap((i) => [i.evidence, i.suggestion]);
+  if (model.isPlaceholder) {
+    return texts.every((t) => t.startsWith(PLACEHOLDER_FEEDBACK_LABEL)) ? [] : ["placeholder feedback without its label"];
+  }
+  return texts.some((t) => t.includes(PLACEHOLDER_FEEDBACK_LABEL)) ? ["the placeholder label is reserved for development feedback"] : [];
+}
+
+/**
  * Asks the model for rubric-based feedback and validates it. One retry is allowed
  * when the answer breaks a rule; after that, AiError("invalid_output") is thrown
  * and nothing should be saved.
@@ -237,7 +250,7 @@ export async function generateSubmissionFeedback(model: StructuredModel, input: 
       suggestion: c.suggestion.trim(),
       confidence: c.confidence,
     }));
-    problems = checkFeedback(rubricCodes, items);
+    problems = [...checkFeedback(rubricCodes, items), ...checkPlaceholderLabel(model, items)];
     if (problems.length === 0) {
       // Return in rubric order.
       return rubricCodes.map((code) => items.find((i) => i.criterionCode === code)! as CriterionFeedback);

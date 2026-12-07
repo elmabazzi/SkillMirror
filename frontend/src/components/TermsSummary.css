@@ -1,0 +1,80 @@
+.terms-summary {
+  display: grid;
+  gap: var(--space-2);
+  font: var(--text-small);
+}
+
+.terms-summary__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 0.875rem / 1.25rem var(--font-heading);
+}
+
+.terms-summary__badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--sm-spark-amber);
+  color: var(--sm-ink); /* 8.61:1 */
+  font: 700 0.875rem / 1.25rem var(--font-body);
+}
+
+.terms-summary__points {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.terms-summary__points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.terms-summary__points svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+/* In the brand panel (Ink): a glassy panel. Wide screens only. One column: the panel
+   is narrow, and two columns of short lines made it taller, not shorter. */
+.terms-summary--stage {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--sm-line-a14);
+  border-radius: var(--radius-lg);
+  background: var(--sm-ink);
+  color: var(--sm-line); /* 13:1 on Ink */
+}
+
+.terms-summary--stage .terms-summary__title {
+  color: var(--sm-mist);
+}
+
+.terms-summary--stage .terms-summary__points svg {
+  color: var(--sm-reflection-teal);
+}
+
+/* Inside the form (Mist panel): a quiet box above the consent checkboxes. Phones and tablets. */
+.terms-summary--inline {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.terms-summary--inline .terms-summary__title {
+  color: var(--color-text);
+}
+
+.terms-summary--inline .terms-summary__points svg {
+  color: var(--color-accent-text);
+}
+
+@media (min-width: 56rem) {
+  .terms-summary--inline {
+    display: none;
+  }
+}

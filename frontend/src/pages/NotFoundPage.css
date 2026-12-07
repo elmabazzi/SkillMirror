@@ -1,0 +1,15 @@
+.not-found {
+  padding: var(--space-10) var(--gutter) var(--space-16);
+}
+
+.not-found__card {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}

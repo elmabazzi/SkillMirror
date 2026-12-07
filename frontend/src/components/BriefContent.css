@@ -1,0 +1,55 @@
+/* The task brief: readable long-form text on a white card. */
+
+.brief {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 46rem;
+  color: var(--color-text);
+}
+
+.brief p {
+  margin: 0;
+}
+
+.brief__heading {
+  margin: var(--space-6) 0 0;
+  color: var(--color-heading);
+  font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
+  scroll-margin-top: var(--space-6);
+}
+
+.brief__heading:first-child {
+  margin-top: 0;
+}
+
+.brief__heading:focus {
+  outline: none;
+}
+
+.brief__quote {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--color-accent-graphic);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-surface-muted);
+}
+
+.brief__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.brief__list .brief__list {
+  margin-top: var(--space-2);
+}
+
+.brief code {
+  padding: 0 0.25em;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font: 0.9375em / inherit var(--font-code);
+  overflow-wrap: anywhere;
+}

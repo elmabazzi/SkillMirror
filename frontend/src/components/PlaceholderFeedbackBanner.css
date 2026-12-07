@@ -1,0 +1,28 @@
+/* Development-only placeholder feedback: a clear, neutral warning (Warning Ochre, never Error Red). */
+.placeholder-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 2px dashed var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.placeholder-banner svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-warning);
+}
+
+.placeholder-banner p {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.placeholder-banner span {
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}

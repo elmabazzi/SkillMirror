@@ -1,0 +1,81 @@
+/* Whole-page states: errors, empty states, "already done", "not for this account". */
+
+.page-message-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 55vh;
+  padding: var(--space-12) var(--gutter);
+}
+
+.page-message-wrap:focus {
+  outline: none;
+}
+
+.page-message {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 34rem;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.page-message__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tint-indigo);
+  color: var(--color-primary);
+}
+
+.page-message--success .page-message__icon {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.page-message--error .page-message__icon {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.page-message__title {
+  margin: 0;
+  font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
+  color: var(--color-heading);
+}
+
+.page-message__text {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--color-text-muted);
+}
+
+.page-message__text p {
+  margin: 0;
+}
+
+.page-message__text p + p {
+  margin-top: var(--space-2);
+}
+
+.page-message__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-message {
+    animation: page-enter var(--duration-slow) var(--ease-out) backwards;
+  }
+}

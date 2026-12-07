@@ -1,0 +1,186 @@
+/* The submission form reuses the snapshot's cards and layout (SnapshotPage.css); these
+   are its own parts: the side cards, the ZIP drop area and the sending note. */
+
+.submission-aside {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.submission-aside__title {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.submission-aside__big {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.submission-aside__big strong {
+  color: var(--color-heading);
+  font: 800 1.75rem / 1 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.submission-aside__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-small);
+  color: var(--color-text);
+}
+
+.submission-aside__list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.submission-aside__list svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-accent-text);
+}
+
+.submission-aside__link {
+  color: var(--color-link);
+  font: var(--text-small);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.submission-version-note,
+.submission-sending {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: var(--text-small);
+}
+
+.submission-version-note svg,
+.submission-sending svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-primary);
+}
+
+.submission-version-note a {
+  color: var(--color-link);
+  font-weight: 600;
+}
+
+/* ---- ZIP upload ------------------------------------------------------------- */
+
+.zip-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.zip-field__drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--color-input-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.zip-field__drop:hover {
+  border-color: var(--color-primary);
+}
+
+/* The native input covers the whole area, so clicking or dropping a file works; it is
+   transparent but stays focusable, and its focus shows on the area. */
+.zip-field__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.zip-field__drop:has(.zip-field__input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.zip-field__input:disabled {
+  cursor: not-allowed;
+}
+
+.field--invalid .zip-field__drop {
+  border-color: var(--color-error);
+}
+
+.zip-field__icon {
+  color: var(--color-primary);
+  transform: rotate(180deg);
+}
+
+.zip-field__title {
+  font: var(--text-label);
+  font-weight: 600;
+}
+
+.zip-field__hint {
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}
+
+.zip-field__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small);
+  color: var(--color-text);
+}
+
+.zip-field__file svg {
+  color: var(--color-success);
+}
+
+.zip-field__file strong {
+  overflow-wrap: anywhere;
+}
+
+.zip-field__remove {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: var(--text-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.zip-field__remove:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

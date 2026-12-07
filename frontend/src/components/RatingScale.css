@@ -1,0 +1,219 @@
+/* A 1–4 self-rating drawn as four rising steps (the logo's staircase). */
+
+.rating {
+  --rating-fill: var(--color-primary); /* Indigo; Amber in dark mode */
+  --rating-on-fill: var(--color-on-primary);
+  --rating-trail: var(--wash-indigo); /* the steps below the chosen one */
+  --rating-trail-text: var(--color-primary);
+
+  position: relative;
+  container: rating / inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-5);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  .rating {
+    --rating-trail: var(--wash-amber);
+    --rating-trail-text: var(--sm-mist);
+  }
+}
+
+.rating__legend {
+  float: left; /* lets the status line sit beside it */
+  width: 100%;
+  padding: 0;
+}
+
+.rating__subject {
+  display: block;
+  padding-right: 9.5rem; /* room for the status line */
+  color: var(--color-text);
+  font: var(--text-label);
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.rating__status {
+  position: absolute;
+  top: var(--space-4);
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}
+
+/* Text colour, not teal: dark mode's text teal is only 4.35:1 on the Deep Indigo card.
+   The teal stays on the check icon (a graphic, 3:1 is enough). */
+.rating__status--set {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.rating__status--set svg {
+  color: var(--color-accent-graphic);
+}
+
+.rating__error {
+  clear: both;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-2);
+  color: var(--color-error);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.rating__error svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.rating__steps {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.rating__option {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: stretch;
+  cursor: pointer;
+}
+
+/* The native radio stays for keyboards and screen readers; the step shows it. */
+.rating__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+/* Each step is a little taller than the one before it: 52, 60, 68 and 76 px. */
+.rating__step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: calc(2.75rem + var(--step) * 0.5rem);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.rating__number {
+  font: 700 1rem / 1.5rem var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating__label {
+  color: var(--color-text-muted);
+  font: var(--text-small);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rating__option:hover .rating__step {
+  border-color: var(--rating-fill);
+  color: var(--color-text);
+}
+
+.rating__input:focus-visible + .rating__step {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Filled up to the chosen step (the trail), and the chosen step itself. */
+.rating__option--filled .rating__step {
+  border-color: transparent;
+  background: var(--rating-trail);
+  color: var(--rating-trail-text);
+}
+
+.rating__option--selected .rating__step {
+  border-color: var(--rating-fill);
+  background: var(--rating-fill);
+  color: var(--rating-on-fill);
+}
+
+.rating__option--selected .rating__label {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.rating__check {
+  flex: none;
+  margin-top: 0.25rem;
+}
+
+.rating--invalid .rating__step {
+  border-color: var(--color-error);
+}
+
+/* Narrow scales (phones): the status line goes under the name, and the steps form a
+   2×2 grid, because four labels such as "Comfortable" don't fit side by side at a
+   readable 14 px. The steps keep their rising heights. */
+@container rating (max-width: 24rem) {
+  .rating__legend {
+    float: none;
+  }
+
+  .rating__subject {
+    padding-right: 0;
+  }
+
+  .rating__status {
+    position: static;
+    margin-top: var(--space-1);
+  }
+
+  .rating__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-4);
+  }
+}
+
+@media (min-width: 40rem) {
+  .rating__steps {
+    gap: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .rating__option:hover .rating__step {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rating__step {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rating__option--selected .rating__step {
+    outline: 2px solid Highlight;
+  }
+}

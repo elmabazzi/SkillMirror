@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { rubricLevels } from "../ai/submissionFeedback";
 import type { AuthUser } from "../auth/middleware";
 import {
@@ -84,6 +84,29 @@ export function getOverview(db: Db, simulationId: number) {
       ? { id: published.id, versionNumber: published.versionNumber, publishedAt: published.publishedAt, summary: published.summary }
       : null,
   };
+}
+
+/**
+ * Every version of a simulation, newest first, for staff test mode (preview of drafts and
+ * retired versions). Students never get this list (routes/simulations.ts: staff only).
+ */
+export function listVersions(db: Db, simulationId: number) {
+  const sim = getSimulation(db, simulationId);
+  if (!sim) throw notFound();
+  return db
+    .select({
+      id: simulationVersions.id,
+      versionNumber: simulationVersions.versionNumber,
+      status: simulationVersions.status,
+      publishedAt: simulationVersions.publishedAt,
+      approvedBy: simulationVersions.approvedBy,
+    })
+    .from(simulationVersions)
+    .where(eq(simulationVersions.simulationId, sim.id))
+    .orderBy(desc(simulationVersions.versionNumber))
+    .all()
+    // Whether an administrator approved it; never who (no personal data in test mode).
+    .map(({ approvedBy, ...v }) => ({ ...v, approved: approvedBy !== null }));
 }
 
 const isStaff = (user: AuthUser) => user.role === "content_author" || user.role === "administrator";

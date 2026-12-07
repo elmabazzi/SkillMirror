@@ -39,8 +39,8 @@
 .preview__label,
 .preview__card-title {
   color: var(--color-text-muted);
-  font: 600 0.875rem / 1.25rem var(--font-body);
-  letter-spacing: 0.04em;
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .preview__title {
-  font: 600 0.875rem / 1.25rem var(--font-heading);
+  font: 700 0.875rem / 1.25rem var(--font-heading);
   color: var(--color-heading);
 }
 
@@ -215,6 +215,7 @@
   gap: var(--space-2);
   color: var(--color-heading);
   font: 700 1rem / 1.5rem var(--font-heading);
+  letter-spacing: var(--tracking-h3);
 }
 
 .preview__feedback-title svg {
@@ -232,7 +233,7 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  font: italic 400 0.875rem / 1.25rem var(--font-body);
+  font: var(--text-small);
 }
 
 .preview__ai-label svg {

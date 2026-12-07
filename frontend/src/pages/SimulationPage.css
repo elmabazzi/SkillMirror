@@ -1,0 +1,181 @@
+/* A simulation: the brief and rubric in the main column, a side column with the
+   starter download, deliverables, attempts and an "On this page" list. */
+
+.sim {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.sim__main {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.sim__card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sim__section-title {
+  margin: 0;
+  color: var(--color-heading);
+  font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
+  scroll-margin-top: var(--space-6);
+}
+
+.sim__section-title:focus {
+  outline: none;
+}
+
+.sim__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sim__side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.sim-side__card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sim-side__title {
+  margin: 0;
+  color: var(--color-heading);
+  font: var(--text-h3);
+  letter-spacing: var(--tracking-h3);
+}
+
+.sim-side__big {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.sim-side__big strong {
+  font: 800 1.75rem / 1 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
+}
+
+.sim-side__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--text-small);
+}
+
+.sim-side__row,
+.sim-side__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small);
+  color: var(--color-text);
+}
+
+.sim-side__row svg,
+.sim-side__list svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-accent-text);
+}
+
+.sim-side__list,
+.sim-side__toc {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sim-side__link,
+.sim-side__toc a {
+  color: var(--color-link);
+  font: var(--text-small);
+  text-underline-offset: 0.2em;
+}
+
+/* ---- TEST MODE (staff), inside the Ink band: Amber on Ink is 8.61:1 ---------------- */
+
+.test-mode {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 2px dashed var(--sm-spark-amber);
+  border-radius: var(--radius-md);
+  background: var(--sm-ink);
+  color: var(--band-text);
+}
+
+.test-mode__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--sm-spark-amber);
+  font: var(--text-eyebrow);
+  letter-spacing: var(--tracking-eyebrow);
+}
+
+.test-mode__text {
+  margin: 0;
+  color: var(--band-text);
+}
+
+.test-mode__select {
+  display: grid;
+  gap: var(--space-1);
+  justify-self: start;
+  font: var(--text-label);
+  color: var(--band-text);
+}
+
+.test-mode__select select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--band-muted);
+  border-radius: var(--radius-md);
+  background: var(--sm-deep-indigo);
+  color: var(--band-text);
+  font: var(--text-body);
+}
+
+.test-mode__select select:focus-visible {
+  outline: 3px solid var(--sm-spark-amber);
+  outline-offset: 2px;
+}
+
+@media (min-width: 64rem) {
+  .sim {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+
+  .sim__card {
+    padding: var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sim {
+    animation: page-enter var(--duration-slow) var(--ease-out) 80ms backwards;
+  }
+}

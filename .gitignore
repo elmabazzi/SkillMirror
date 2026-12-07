@@ -29,3 +29,12 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Answer keys, model solutions and reviewer notes: NEVER in this public repository.
+# They live outside it (see content/s2-fix-it-in-production/README.md). Safety net only.
+AUTHOR-NOTES*.md
+*answer-key*
+*ANSWER-KEY*
+content/**/private/
+content/**/solution/
+content/**/solutions/

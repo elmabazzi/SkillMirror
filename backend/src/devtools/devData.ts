@@ -11,9 +11,12 @@ import {
   users,
 } from "../db/schema";
 import type { Db } from "../db/types";
+import { ApiError } from "../http/errors";
 import { getCareerPath } from "../services/simulations";
+import { completeSnapshot } from "../services/snapshots";
 import {
   CAREER_PATH_NAME,
+  OLD_PLACEHOLDER_STARTER_URL,
   PLACEHOLDER_STARTER_URL,
   placeholderLevelDescriptors,
   placeholderSnapshot,
@@ -110,6 +113,21 @@ export function seedDevContent(db: Db, env: NodeJS.ProcessEnv = process.env): Se
   });
 }
 
+/**
+ * Earlier seeds gave S2 version 1 a starter link to example.com, so "Download the starter
+ * project" left the site. Points such rows at the real local starter ZIP. Only that exact
+ * old development value is changed (never real content, never any other field).
+ * Returns how many versions were repaired.
+ */
+export function repairPlaceholderStarterUrl(db: Db, env: NodeJS.ProcessEnv = process.env): number {
+  assertNotProduction(env);
+  return db
+    .update(simulationVersions)
+    .set({ starterUrl: PLACEHOLDER_STARTER_URL })
+    .where(eq(simulationVersions.starterUrl, OLD_PLACEHOLDER_STARTER_URL))
+    .run().changes;
+}
+
 export type SnapshotResult = { created: boolean; userId: number; email: string; ratings: number };
 
 /**
@@ -138,34 +156,23 @@ export function completeDevSnapshot(db: Db, rawEmail: string, env: NodeJS.Proces
     throw new DevToolError("There is no simulation content yet. Run `npm run db:seed-dev --prefix backend` first.");
   }
 
-  return db.transaction((tx) => {
-    const existing = tx
+  // The same service as POST /api/snapshots: one transaction, every skill area rated once.
+  try {
+    completeSnapshot(db, user.id, {
+      interests: placeholderSnapshot.interests,
+      goal: placeholderSnapshot.goal,
+      weeklyHours: placeholderSnapshot.weeklyHours,
+      ratings: areas.map((area) => ({ skillAreaId: area.id, rating: placeholderSnapshot.rating })),
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === "snapshot_exists")) throw error;
+    const existing = db
       .select({ id: snapshots.id })
       .from(snapshots)
       .where(and(eq(snapshots.userId, user.id), eq(snapshots.careerPathId, path.id)))
-      .get();
-    if (existing) {
-      const ratings = tx.select().from(snapshotRatings).where(eq(snapshotRatings.snapshotId, existing.id)).all().length;
-      return { created: false, userId: user.id, email, ratings };
-    }
-
-    const snapshot = tx
-      .insert(snapshots)
-      .values({
-        userId: user.id,
-        careerPathId: path.id,
-        interests: placeholderSnapshot.interests,
-        goal: placeholderSnapshot.goal,
-        weeklyHours: placeholderSnapshot.weeklyHours,
-        completedAt: new Date(),
-      })
-      .returning()
-      .get();
-    for (const area of areas) {
-      tx.insert(snapshotRatings)
-        .values({ snapshotId: snapshot.id, skillAreaId: area.id, careerPathId: path.id, rating: placeholderSnapshot.rating })
-        .run();
-    }
-    return { created: true, userId: user.id, email, ratings: areas.length };
-  });
+      .get()!;
+    const ratings = db.select().from(snapshotRatings).where(eq(snapshotRatings.snapshotId, existing.id)).all().length;
+    return { created: false, userId: user.id, email, ratings };
+  }
+  return { created: true, userId: user.id, email, ratings: areas.length };
 }

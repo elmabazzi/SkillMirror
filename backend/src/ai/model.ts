@@ -29,6 +29,8 @@ export type StructuredRequest<Schema extends z.ZodType> = {
 };
 
 export interface StructuredModel {
+  /** True only for the development-only placeholder evaluator (ai/placeholderEvaluator.ts). */
+  readonly isPlaceholder?: boolean;
   generate<Schema extends z.ZodType>(request: StructuredRequest<Schema>): Promise<z.infer<Schema>>;
 }
 
